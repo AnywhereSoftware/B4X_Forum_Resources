@@ -27,16 +27,7 @@ End Sub
 'May include false positives - run exact Intersects() on results to confirm.
 'searchEnv: the bounding box to search within.
 Public Sub Query(searchEnv As JTSEnvelope) As List
-    Dim rawList As JavaObject
-    rawList = mJavaTree.RunMethod("query", Array(searchEnv.GetJavaEnv))
-    Dim result As List
-    result.Initialize
-    Dim sz As Int
-    sz = rawList.RunMethod("size", Null)
-    Dim i As Int
-    For i = 0 To sz - 1
-        result.Add(rawList.RunMethod("get", Array(i)))
-    Next
+    Dim result As List = mJavaTree.RunMethod("query", Array(searchEnv.GetJavaEnv))
     Return result
 End Sub
 

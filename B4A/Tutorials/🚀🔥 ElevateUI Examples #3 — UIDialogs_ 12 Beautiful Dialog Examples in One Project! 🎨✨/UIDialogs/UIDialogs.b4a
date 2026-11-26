@@ -1,0 +1,432 @@
+﻿Build1=Default,b4a.uidialogs
+File1=icons8_downloads_480px.png
+File2=icons8_paint_palette_480px.png
+File3=icons8_planner_480px.png
+File4=icons8_trash_480px_1.png
+File5=Layout.bal
+FileGroup1=Default Group
+FileGroup2=Default Group
+FileGroup3=Default Group
+FileGroup4=Default Group
+FileGroup5=Default Group
+Group=Default Group
+Library1=core
+Library2=ime
+Library3=xui
+Library4=elevateui
+ManifestCode='This code will be applied to the manifest file during compilation.~\n~'You do not need to modify it in most cases.~\n~'See this link for for more information: https://www.b4x.com/forum/showthread.php?p=78136~\n~AddManifestText(~\n~<uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36"/>~\n~<supports-screens android:largeScreens="true" ~\n~    android:normalScreens="true" ~\n~    android:smallScreens="true" ~\n~    android:anyDensity="true"/>)~\n~SetApplicationAttribute(android:icon, "@drawable/icon")~\n~SetApplicationAttribute(android:label, "$LABEL$")~\n~CreateResourceFromFile(Macro, Themes.LightTheme)~\n~'End of default text.~\n~
+Module1=Starter
+NumberOfFiles=5
+NumberOfLibraries=4
+NumberOfModules=1
+Version=14.2
+@EndOfDesignText@
+#Region  Project Attributes 
+	#ApplicationLabel: UIDialogs
+	#VersionCode: 1
+	#VersionName: 
+	'SupportedOrientations possible values: unspecified, landscape or portrait.
+	#SupportedOrientations: unspecified
+	#EdgeToEdgeOldDevices: True
+    #R8Optimizer: true
+#End Region
+
+#Region  Activity Attributes 
+	#FullScreen: true
+	#IncludeTitle: false
+#End Region
+
+Sub Process_Globals
+	Private xui As XUI
+End Sub
+
+Sub Globals
+	Private ime As IME
+	Private root As B4XView
+	Private scroll As ScrollView
+	Private statusLabel As Label
+	Private iconFont As UIIconFont
+	Private salesChart As UIBarChart
+
+	Private infoDialog As UIDialog
+	Private messageBox As UIMessageBox
+	Private inputDialog As UIImputDialog
+	Private colorDialog As UIColorDialog
+	Private dateTimeDialog As UIDateTimeDialog
+	Private ratingDialog As UIRatingDialog
+	Private downloadDialog As UIDownloadDialog
+	Private customDialog As UICustomDialog
+	Private toastPopup As UIpopup
+	Private selectionPage As UISelectionPage
+End Sub
+
+Sub Activity_Create(FirstTime As Boolean)
+	DateTime.DateFormat = "dd/MM/yyyy"
+	
+	ime.Initialize("ime")
+	root = xui.CreatePanel("")
+	Dim Content As Rect = ime.GetContentRect
+	Activity.AddView(root, Content.Left, Content.Top, Content.Width, Content.Height)
+	ime.UpdatePercentageReference(root.Width, root.Height)
+	root.Color = 0xFFF0F4FF
+	iconFont.Initialize
+    iconFont.FontSize = 32
+	Dim title As Label
+	title.Initialize("")
+	title.Text = "ElevateUI Dialog Gallery"
+	title.TextColor = Colors.RGB(15, 23, 42)
+	title.TextSize = 22
+	title.Gravity = Gravity.CENTER_VERTICAL
+	root.AddView(title, 14dip, 8dip, root.Width - 28dip, 32dip)
+
+	Dim description As Label
+	description.Initialize("")
+	description.Text = "Tap an example to open each dialog or selection component."
+	description.TextColor = Colors.RGB(71, 85, 105)
+	description.TextSize = 14
+	description.Gravity = Gravity.CENTER_VERTICAL
+	root.AddView(description, 14dip, 40dip, root.Width - 28dip, 34dip)
+
+	statusLabel.Initialize("")
+	statusLabel.Text = "Ready"
+	statusLabel.TextColor = Colors.RGB(71, 85, 105)
+	statusLabel.TextSize = 12
+	statusLabel.Gravity = Gravity.CENTER_VERTICAL
+	root.AddView(statusLabel, 14dip, 76dip, root.Width - 28dip, 22dip)
+
+	' Monthly sales chart with a bright revenue series and a target line.
+	salesChart.Initialize(Me, "Revenue")
+	salesChart.AddToParent(root, 12dip, 104dip, root.Width - 24dip, 190dip)
+	salesChart.setData((Array As Object("Jan", "Feb", "Mar", "Apr")), _
+		(Array As Object(32, 48, 39, 68)))
+	salesChart.setTextTitle("Monthly revenue")
+	salesChart.setTitleColor(0xFF18243A)
+	salesChart.setXAxisTextColor(0xFF52627A)
+	salesChart.setColors((Array As Object(0xFF8B5CF6, 0xFF18B8A6, 0xFFFF795E, 0xFFFFC857)))
+	salesChart.setBarSeriesName("Revenue")
+	salesChart.setLineSeries((Array As Object(18, 36, 60, 56)), "Target", 0xFF1769E0)
+	salesChart.setShowLineValues(True)
+'	salesChart.setShowGrid(True)
+'	salesChart.setGradient(True)
+	salesChart.setRoundedBars(True)
+
+	scroll.Initialize(12 * 58dip + 10dip)
+	root.AddView(scroll, 10dip, 304dip, root.Width - 20dip, root.Height - 314dip)
+	scroll.Panel.Color = root.Color
+	scroll.Panel.Height = 12 * 58dip + 10dip
+
+	AddDialogButton("UIDialog - Information", "btnInfo", 10dip, Colors.RGB(37, 99, 235))
+	AddDialogButton("UIMessageBox - Confirm or cancel", "btnConfirm", 68dip, Colors.RGB(124, 58, 237))
+	AddDialogButton("UIImputDialog - Text input", "btnInput", 126dip, Colors.RGB(14, 116, 144))
+	AddDialogButton("UIColorDialog - Choose a color", "btnColor", 184dip, Colors.RGB(22, 163, 74))
+	AddDialogButton("UIDateTimeDialog - Calendar / date only", "btnDate", 242dip, Colors.RGB(217, 119, 6))
+	AddDialogButton("UIDateTimeDialog - Time only", "btnTime", 300dip, Colors.RGB(217, 119, 6))
+	AddDialogButton("UIDateTimeDialog - Date and time", "btnDateTime", 358dip, Colors.RGB(217, 119, 6))
+	AddDialogButton("UIRatingDialog - Star rating and comment", "btnRating", 416dip, Colors.RGB(219, 39, 119))
+	AddDialogButton("UIDownloadDialog - Idle preview", "btnDownload", 474dip, Colors.RGB(2, 132, 199))
+	AddDialogButton("UICustomDialog - Custom content", "btnCustom", 532dip, Colors.RGB(79, 70, 229))
+	AddDialogButton("UIpopup - Animated notification", "btnPopup", 590dip, Colors.RGB(13, 148, 136))
+	AddDialogButton("UISelectionPage - Choose an option", "btnSelection", 648dip, Colors.RGB(100, 116, 139))
+End Sub
+
+Private Sub AddDialogButton(Caption As String, EventName As String, Top As Int, ButtonColor As Int)
+	Dim btn As Button
+	btn.Initialize(EventName)
+	btn.Text = Caption
+	btn.TextSize = 14
+	btn.TextColor = Colors.White
+	btn.Color = ButtonColor
+	scroll.Panel.AddView(btn, 8dip, Top, root.Width - 36dip, 50dip)
+End Sub
+
+Private Sub SetStatus(Message As String)
+	statusLabel.Text = Message
+	Log(Message)
+End Sub
+
+Private Sub Revenue_Click
+	SetStatus("Monthly revenue chart selected.")
+End Sub
+
+Private Sub btnInfo_Click
+	infoDialog.Initialize(root, Me, "Info")
+	infoDialog.setTitle("Operation completed")
+	infoDialog.setDescription("The changes were saved successfully.")
+	infoDialog.setButtonText("Got it")
+	infoDialog.setlogo2(Chr(0xf6e2), 0xFF8B5CF6, iconFont.IconFontAwesomeSolid)
+	infoDialog.AnimateImage = True
+	infoDialog.setColorSkin(0xFFC3A3D9)
+	infoDialog.setButtonColor(0xFF6554D9)
+	infoDialog.BubbleDesign = True
+	infoDialog.AnimationBubble = True
+	infoDialog.show
+End Sub
+
+Private Sub Info_Submit
+	SetStatus("Information dialog closed.")
+End Sub
+
+Private Sub btnConfirm_Click
+	messageBox.Initialize(root, Me, "DeleteConfirm")
+	messageBox.Imagelogo = LoadBitmap(File.DirAssets,"icons8_trash_480px_1.png")
+	messageBox.AnimateImage = True
+	messageBox.setTitle("Delete record?")
+	messageBox.setDescription("This action requires confirmation.")
+	messageBox.setSubmitText("Delete")
+	messageBox.setCancelText("Cancel")
+	messageBox.setBubbleDesign(True)
+	messageBox.Show
+End Sub
+
+Private Sub DeleteConfirm_Submit
+	SetStatus("Confirmation accepted.")
+End Sub
+
+Private Sub DeleteConfirm_Cancel
+	SetStatus("Confirmation canceled.")
+End Sub
+
+Private Sub btnInput_Click
+	inputDialog.Initialize(root, Me, "TextEntry")
+	inputDialog.setTitle("New note")
+	inputDialog.LogoImage = LoadBitmap(File.DirAssets,"icons8_planner_480px.png")
+'	inputDialog.setIputTitle("Name")
+	
+	inputDialog.setHintText("Enter a name")
+	inputDialog.setDescription("Type a value and submit it.")
+	inputDialog.setSubmitText("Save")
+	inputDialog.setCancelText("Cancel")
+	inputDialog.show
+	inputDialog.ImputTextLogo(Chr(0xf577),iconFont.IconFontAwesomeSolid,xui.Color_RGB(87, 99, 192))
+	
+End Sub
+
+Private Sub TextEntry_Submit(Value As String)
+	SetStatus("Entered text: " & Value)
+End Sub
+
+Private Sub TextEntry_Cancel
+	SetStatus("Text entry canceled.")
+End Sub
+
+Private Sub btnColor_Click
+	colorDialog.Initialize(root, Me, "BrandColor")
+	colorDialog.setTitle("Choose an accent color")
+	colorDialog.LogoImage = LoadBitmap(File.DirAssets,"icons8_paint_palette_480px.png")
+	colorDialog.setDescription("Select a color for the sample interface.")
+	colorDialog.setInitialColor(0xFF6554D9)
+	colorDialog.setCustomColorText("Custom color")
+	colorDialog.setSubmitText("Apply")
+	colorDialog.setCancelText("Back")
+	colorDialog.show
+End Sub
+
+Private Sub BrandColor_Submit(SelectedColor As Int)
+	SetStatus("Selected color value: " & SelectedColor)
+End Sub
+
+Private Sub BrandColor_Cancel
+	SetStatus("Color unchanged.")
+End Sub
+
+Private Sub btnDate_Click
+	'The documented modes are date, time, and date-time; no date-range mode is listed.
+	ShowDateTimeExample("DATE", "CalendarDate", "Choose a date")
+End Sub
+
+Private Sub btnTime_Click
+	ShowDateTimeExample("TIME", "ClockTime", "Choose a time")
+End Sub
+
+Private Sub btnDateTime_Click
+	ShowDateTimeExample("DATE_TIME", "CalendarAndTime", "Choose date and time")
+End Sub
+
+Private Sub ShowDateTimeExample(ModeName As String, EventPrefix As String, DialogTitle As String)
+
+	dateTimeDialog.Initialize(root, Me, EventPrefix)
+	Select ModeName
+		Case "DATE"
+			dateTimeDialog.SetMode(dateTimeDialog.MODE_DATE)
+			dateTimeDialog.SetRangeSelectionMode(True)
+			dateTimeDialog.SetAutoCalendarBackground(True)
+			dateTimeDialog.SetAccentColor(0xFF259849)
+		Case "TIME"
+			dateTimeDialog.SetMode(dateTimeDialog.MODE_TIME)
+		Case Else
+			dateTimeDialog.SetMode(dateTimeDialog.MODE_DATE_TIME)
+	End Select
+	dateTimeDialog.SetTitle(DialogTitle)
+	dateTimeDialog.SetButtonTexts("Select", "Cancel")
+	dateTimeDialog.SetInitialDate(DateTime.Now)	
+	dateTimeDialog.SetInitialTime(9, 30, 0, "AM")
+	dateTimeDialog.Set24HourMode(False)
+	dateTimeDialog.SetShowSeconds(False)
+	dateTimeDialog.Show
+End Sub
+
+Private Sub CalendarDate_SubmitRange(StartDateMillis As Long, EndDateMillis As Long)
+	SetStatus("Selected date: " & DateTime.Date(StartDateMillis) & " and " & DateTime.Date(EndDateMillis))
+End Sub
+
+Private Sub CalendarDate_Submit(DateMillis As Long, TimeText As String)
+	SetStatus("Selected date: " & DateTime.Date(DateMillis))
+End Sub
+
+Private Sub CalendarDate_Cancel
+	SetStatus("Date selection canceled.")
+End Sub
+
+Private Sub ClockTime_Submit(DateMillis As Long, TimeText As String)
+	SetStatus("Selected time: " & TimeText)
+End Sub
+
+Private Sub ClockTime_Cancel
+	SetStatus("Time selection canceled.")
+End Sub
+
+Private Sub CalendarAndTime_Submit(DateMillis As Long, TimeText As String)
+	SetStatus(DateTime.Date(DateMillis) & " at " & TimeText)
+End Sub
+
+Private Sub CalendarAndTime_Cancel
+	SetStatus("Date and time selection canceled.")
+End Sub
+
+Private Sub btnRating_Click
+	ratingDialog.Initialize(root, Me, "Feedback")
+	ratingDialog.setlogo2(Chr(0xf58c),xui.Color_RGB(238, 200, 89) ,iconFont.IconFontAwesomeSolid)
+	ratingDialog.setTitle("Rate your experience")
+	ratingDialog.setDescription("Your feedback helps us improve.")
+	ratingDialog.setHintText("Optional comment")
+	ratingDialog.setSubmitText("Send")
+	ratingDialog.setCancelText("Later")
+	ratingDialog.setAnimationBubble(True)
+	ratingDialog.Show
+End Sub
+
+Private Sub Feedback_Submit(Stars As Int, Comment As String)
+	SetStatus("Rating: " & Stars & " stars. Comment: " & Comment)
+End Sub
+
+Private Sub Feedback_Cancel
+	SetStatus("Rating skipped.")
+End Sub
+
+Private Sub btnDownload_Click
+	'demonstration of the dialog's initial state; connect a real transfer for progress updates.
+	downloadDialog.Initialize(root, Me, "DownloadPreview")
+	downloadDialog.setTitle("Download preview")
+'	downloadDialog.setlogo2(Chr(0xf294),xui.Color_RGB(104, 196, 107),iconFont.BootstrapFont)
+    downloadDialog.Imagelogo = LoadBitmap(File.DirAssets,"icons8_downloads_480px.png")
+	downloadDialog.AnimateImage = True
+	downloadDialog.setDescription("Connect a real transfer to report its progress.")
+	downloadDialog.setStartMessage("Waiting for a download")
+	downloadDialog.ButtonText = "Download"
+	downloadDialog.Show
+	downloadDialog.setProgress(20)
+	Sleep(1500)
+	downloadDialog.setProgress(100)
+End Sub
+
+Private Sub DownloadPreview_Submit
+	SetStatus("Connect a real download operation here.")
+End Sub
+
+Private Sub DownloadPreview_Cancel
+	SetStatus("Download preview closed.")
+End Sub
+
+Private Sub DownloadPreview_SuccessAction
+	SetStatus("Download success action selected.")
+End Sub
+
+Private Sub btnCustom_Click
+	customDialog.Initialize(root)
+	customDialog.setDlgColor(Colors.White)
+	customDialog.setTitlePanelColor(0xFF6554D9)
+	customDialog.setTittlepanelHeight(48dip)
+	customDialog.setTitlePanelVisible(True)
+	customDialog.setBubblepanels(True)
+	customDialog.setEnableAnimation(True)
+	customDialog.ShowDialog(5%x, 22%y, 90%x, 55%y)
+
+	Dim titlePanel As B4XView = customDialog.getTitlePanel
+	Dim dlgTitle As Label
+	dlgTitle.Initialize("")
+	dlgTitle.Text = "Custom dialog"
+	dlgTitle.TextColor = Colors.White
+	dlgTitle.TextSize = 18
+	dlgTitle.Gravity = Gravity.CENTER
+	titlePanel.AddView(dlgTitle, 8dip, 0, titlePanel.Width - 16dip, titlePanel.Height)
+
+	Dim content As B4XView = customDialog.getMainPanel
+	customDialog.AddTextMainPanel("This panel can contain your own content.", _
+		Colors.RGB(15, 23, 42), xui.CreateDefaultFont(16), 12dip, 12dip, _
+		content.Width - 24dip, 55dip, "CENTER")
+
+	Dim closeButton As Button
+	closeButton.Initialize("customDialogClose")
+	closeButton.Text = "Close"
+	content.AddView(closeButton, 12dip, 76dip, content.Width - 24dip, 44dip)
+End Sub
+
+Private Sub customDialogClose_Click
+	customDialog.CloseDialog
+	SetStatus("Custom dialog closed.")
+End Sub
+
+Private Sub btnPopup_Click
+	toastPopup.Initialize("GalleryPopup", Me)
+	toastPopup.setTitle("Your dashboard is ready")
+	toastPopup.setMessage("Monthly revenue data is up to date.")
+	toastPopup.setIconAnimation(toastPopup.ANIM_BOX_CAT)
+	toastPopup.setPosition(toastPopup.H_TOP)
+	toastPopup.setBackColor(0xFF171A34)
+	toastPopup.setTitleColor(0xFFFFF9F1)
+	toastPopup.setMessageTextColor(0xFFD9E2FF)
+	toastPopup.setLeftLine(0xFFFF795E)
+	toastPopup.setProgressColor(0xFF20D3C2)
+	toastPopup.setShadow(0x883D2F84)
+	toastPopup.setCornerRadius(22)
+	toastPopup.setDuration(5)
+	toastPopup.setProgressVisible(True)
+	toastPopup.setClose(True)
+	toastPopup.setTag("sync")
+	toastPopup.Show
+	Sleep(100)
+
+End Sub
+
+
+Private Sub GalleryPopup_Click(Tag As Object)
+	SetStatus("Popup tapped: " & Tag)
+End Sub
+
+Private Sub btnSelection_Click
+	selectionPage.Initialize(root, Me, "Choice")
+	selectionPage.setHeaderText("Choose a status", Typeface.DEFAULT_BOLD, xui.Color_Black)
+	selectionPage.setTextButton("Select")
+	selectionPage.setColorButton(0xFF6554D9)
+
+	selectionPage.AddItemWithIcon("Pending", "pending",Chr(0xf017),iconFont.IconFontAwesomeSolid,xui.Color_RGB(87, 192, 151))
+	selectionPage.AddItem("In progress", "working")
+	selectionPage.AddItemWithImage("Complete", "done",File.DirAssets,"star@512px.png")
+	selectionPage.Show
+End Sub
+
+Private Sub Choice_ButtonClick(Index As Int, Value As String)
+	SetStatus("Selected option " & Index & ": " & Value)
+End Sub
+
+Private Sub Choice_ButtonClick2(Index As Int, Name As String)
+	SetStatus("Selected label: " & Name)
+End Sub
+
+Sub Activity_Resume
+
+End Sub
+
+Sub Activity_Pause (UserClosed As Boolean)
+
+End Sub

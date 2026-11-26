@@ -1,0 +1,40 @@
+# R8 keep rules for JTSWrapper (B4A only, used when #R8Optimizer: True).
+# JTSWrapper calls JTS through JavaObject (reflection). R8 cannot trace these
+# calls, so the classes and public members that are called by name must be kept.
+# Everything else in jts-core can still be shrunk and optimized by R8.
+
+# Geometry and all its subclasses, GeometryFactory, Coordinate, Envelope,
+# PrecisionModel (incl. PrecisionModel$Type) and IntersectionMatrix
+-keep class org.locationtech.jts.geom.* { public *; }
+
+# WKB / WKT input and output (JTSManager)
+-keep class org.locationtech.jts.io.WKBReader { public *; }
+-keep class org.locationtech.jts.io.WKBWriter { public *; }
+-keep class org.locationtech.jts.io.WKTReader { public *; }
+-keep class org.locationtech.jts.io.WKTWriter { public *; }
+
+# Overlay operations (JTSGeometry: Intersection, Union, UnionAll, Difference, SymDifference)
+-keep class org.locationtech.jts.operation.overlayng.OverlayNG { public *; }
+-keep class org.locationtech.jts.operation.overlayng.OverlayNGRobust { public *; }
+
+# Polygon extraction (JTSGeometry: ExtractPolygons, Union, UnionAll). The rule for
+# org.locationtech.jts.geom.* does not cover the subpackage geom.util.
+-keep class org.locationtech.jts.geom.util.PolygonExtracter { public *; }
+
+# Validation (JTSGeometry: IsValid / validation error)
+-keep class org.locationtech.jts.operation.valid.IsValidOp { public *; }
+-keep class org.locationtech.jts.operation.valid.TopologyValidationError { public *; }
+
+# Simplification (JTSGeometry)
+-keep class org.locationtech.jts.simplify.DouglasPeuckerSimplifier { public *; }
+-keep class org.locationtech.jts.simplify.TopologyPreservingSimplifier { public *; }
+
+# Spatial indexes (JTSQuadTree, JTSSTRtree)
+-keep class org.locationtech.jts.index.quadtree.Quadtree { public *; }
+-keep class org.locationtech.jts.index.strtree.STRtree { public *; }
+
+# Inline Java in JTSLineString, called by name with JavaObject.RunMethod.
+# B4A modules are kept by default; this is an extra safeguard for the method.
+-keepclassmembers class **.jtslinestring {
+    public double[] lineStringToXY(org.locationtech.jts.geom.LineString);
+}

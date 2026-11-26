@@ -37,6 +37,8 @@ Sub Class_Globals
 	Public VisibleAnimationDuration As Int = 100
 	Public ButtonsOrder() As Int = Array As Int(xui.DialogResponse_Positive, xui.DialogResponse_Negative, xui.DialogResponse_Cancel)
 	Public ButtonsState As Map
+	Public Draggable As Boolean = True
+	Private TouchX, TouchY As Int
 End Sub
 
 Public Sub Initialize (Parent As B4XView)
@@ -68,7 +70,7 @@ End Sub
 'If Result = xui.DialogResponse_Positive Then
 '	Dialog.Show($"You selected: ${options.SelectedItem}"$, "OK", "", "")
 'End If</code>
-Public Sub ShowTemplate (DialogTemplate As Object, Yes As Object, No As Object, Cancel As Object) As ResumableSub
+Public Sub ShowTemplate (DialogTemplate As Object, Yes As Object, No As Object = "", Cancel As Object = "") As ResumableSub
 	Dim content As B4XView = CallSub2(DialogTemplate, "GetPanel", Me)
 	CallSub2(DialogTemplate, "Show", Me)
 	Wait For (ShowCustom(content , Yes, No, Cancel)) Complete (Result As Int)
@@ -77,7 +79,7 @@ Public Sub ShowTemplate (DialogTemplate As Object, Yes As Object, No As Object, 
 	Return Result
 End Sub
 
-Public Sub Show (Text As Object, Yes As Object, No As Object, Cancel As Object) As ResumableSub
+Public Sub Show (Text As Object, Yes As Object, No As Object = "", Cancel As Object = "") As ResumableSub
 	Dim p As B4XView
 	p = xui.CreatePanel("")
 	p.SetLayoutAnimated(0, 0, 0, 300dip, 100dip)
@@ -100,7 +102,7 @@ Public Sub Show (Text As Object, Yes As Object, No As Object, Cancel As Object) 
 	Return Result
 End Sub
 
-Public Sub ShowCustom (Content As B4XView, Yes As Object, No As Object, Cancel As Object) As ResumableSub
+Public Sub ShowCustom (Content As B4XView, Yes As Object, No As Object = "", Cancel As Object = "") As ResumableSub
 	For Each v As B4XView In mParent.GetAllViewsRecursive
 		If v.Tag <> Null And v.Tag = "b4xdialog_background" Then
 			v.RemoveViewFromParent
@@ -242,6 +244,7 @@ End Sub
 Private Sub Button_Click
 	Dim b As B4XView = Sender
 	If ButtonsState.GetDefault(b.Tag, True) = False Then Return
+	
 	Close(b.Tag)
 End Sub
 
@@ -260,7 +263,25 @@ End Sub
 #end if
 
 Private Sub Background_Touch (Action As Int, X As Float, Y As Float)
-	
+	If Draggable = False Then Return
+	If Action = Background.TOUCH_ACTION_DOWN Then
+		If Initialized(TitleBar) And TitleBar.Parent = Base And x >= Base.Left And x <= Base.Left + Base.Width And _
+			y >= Base.Top And y <= Base.Top + TitleBar.Height Then
+			TouchX = x - Base.Left
+			TouchY = y - Base.Top
+		Else
+			TouchX = -1
+		End If
+	Else If Action = Background.TOUCH_ACTION_MOVE And TouchX > 0 Then
+		Dim NewX As Int = Max(0, Min(Background.Width - Base.Width,  X - TouchX))
+		Dim NewY As Int = Max(0, Min(Background.Height - Base.Height,  Y - TouchY))
+		If PutAtTop Then
+			NewY = Min(NewY, Background.Height / 2)
+		End If
+		Base.SetLayoutAnimated(0, NewX, NewY, Base.Width, Base.Height)
+	Else If Action = Background.TOUCH_ACTION_UP Then
+		TouchX = -1
+	End If
 End Sub
 
 

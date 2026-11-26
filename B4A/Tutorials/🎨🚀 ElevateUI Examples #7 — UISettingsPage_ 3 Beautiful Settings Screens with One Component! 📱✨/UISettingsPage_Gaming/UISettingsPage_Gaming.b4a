@@ -1,0 +1,285 @@
+﻿Build1=Default,b4a.uisettingsgaming
+File1=arcade-controller-illustration.png
+File2=Layout.bal
+FileGroup1=Default Group
+FileGroup2=Default Group
+Group=Default Group
+Library1=core
+Library2=ime
+Library3=xui
+Library4=elevateui
+ManifestCode='This code will be applied to the manifest file during compilation.~\n~'You do not need to modify it in most cases.~\n~'See this link for for more information: https://www.b4x.com/forum/showthread.php?p=78136~\n~AddManifestText(~\n~<uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36"/>~\n~<supports-screens android:largeScreens="true" ~\n~    android:normalScreens="true" ~\n~    android:smallScreens="true" ~\n~    android:anyDensity="true"/>)~\n~SetApplicationAttribute(android:icon, "@drawable/icon")~\n~SetApplicationAttribute(android:label, "$LABEL$")~\n~CreateResourceFromFile(Macro, Themes.LightTheme)~\n~'End of default text.~\n~
+Module1=Starter
+NumberOfFiles=2
+NumberOfLibraries=4
+NumberOfModules=1
+Version=14.2
+@EndOfDesignText@
+#Region  Project Attributes 
+    #ApplicationLabel: UISettings Gaming
+    #VersionCode: 1
+    #VersionName: 1.0
+    #SupportedOrientations: unspecified
+    #EdgeToEdgeOldDevices: true
+    #R8Optimizer: true
+#End Region
+
+#Region  Activity Attributes 
+    #FullScreen: true
+    #IncludeTitle: false
+	#End Region
+Sub Process_Globals
+	Private xui As XUI
+End Sub
+
+Sub Globals
+	Private ime As IME
+	Private root As B4XView
+	Private settingsPage As UISettingsPage
+	Private icons As UIIconFont
+	Private toast As UITastyToast
+	Private roomStatusPanel As B4XView
+	Private roomAccentBadge As B4XView
+	Private selectedAccentColor As Int = 0xFF9B59B6
+End Sub
+
+Sub Activity_Create(FirstTime As Boolean)
+	' Match system bars to the top and bottom edges of the arcade gradient.
+	UtilsUI.SetStatusBarColor(xui.Color_RGB(25, 20, 52))
+	UtilsUI.SetNavigationBarColor(xui.Color_RGB(14, 91, 112))
+	toast.Initialize
+	BuildScreen
+End Sub
+
+Private Sub BuildScreen
+	ime.Initialize("ime")
+	root = xui.CreatePanel("")
+	Dim Content As Rect = ime.GetContentRect
+	Activity.AddView(root, Content.Left, Content.Top, Content.Width, Content.Height)
+	ime.UpdatePercentageReference(root.Width, root.Height)
+	icons.Initialize
+
+	Dim gradient As UIGradientMarket
+	gradient.Initialize
+	Dim backgroundColorList As List
+	backgroundColorList.Initialize
+	backgroundColorList.Add(0xFF191434)
+	backgroundColorList.Add(0xFF2C1451)
+	backgroundColorList.Add(0xFF11182F)
+	backgroundColorList.Add(0xFF0E5B70)
+	gradient.SetGradient(Activity, "TL_BR", backgroundColorList)
+
+	settingsPage.Initialize(Me, "settingsPage")
+	settingsPage.setLayoutStyle(settingsPage.STYLE_GROUPED)
+	settingsPage.AddToParent(root, 0, 0, root.Width, root.Height)
+	settingsPage.setBackgroundColor(xui.Color_Transparent)
+	settingsPage.setCardBackgroundColor(0x3029D6C7)
+	settingsPage.setHeaderTitleColor(0xFFFFFFFF)
+	settingsPage.setHeaderSubtitleColor(0xFFBEC8D2)
+	settingsPage.SectionTitleColor = 0xFF7DEBFF
+	settingsPage.setItemTitleColor(0xFFF8FAFC)
+	settingsPage.setItemSubtitleColor(0xFFBEC8D2)
+	settingsPage.setDividerColor(0x0AFFFFFF)
+	settingsPage.SwitchOnColor = 0xFF27D8C4
+
+	settingsPage.AddHeader("Arcade settings", "Make every session yours", "NO", 0xFF7C5CFF)
+	settingsPage.StartSection("PLAYER PROFILE", False, 0, 0)
+	settingsPage.AddCustomPanel("player_card", CreatePlayerCard(root.Width))
+	settingsPage.EndSection
+
+	settingsPage.StartSection("GAMEPLAY & MATCHMAKING", False, 0, 0)
+	settingsPage.AddInfoItemIcon("session_mode", Chr(0xF11B), icons.IconFontAwesomeSolid, _
+		0xFF7C5CFF, 0x307C5CFF, "Session style", "Arcade  •  Balanced", "ACTIVE")
+	settingsPage.AddSwitchItemIcon("auto_queue", Chr(0xF04B), icons.IconFontAwesomeSolid, _
+		0xFF27D8C4, 0x3027D8C4, "Auto-queue", "Find the next match automatically", True)
+	settingsPage.AddStepperItemIcon("match_length", Chr(0xF252), icons.IconFontAwesomeSolid, _
+		0xFFFFC857, 0x30FFC857, "Match duration", "Minutes per session", 5, 45, 5, 15)
+	settingsPage.EndSection
+
+	settingsPage.StartSection("AUDIO & CONTROLS", False, 0, 0)
+	settingsPage.AddSwitchItemIcon("spatial_audio", Chr(0xF028), icons.IconFontAwesomeSolid, _
+		0xFF22D3EE, 0x3022D3EE, "Spatial audio", "Keep game sounds immersive", True)
+	settingsPage.AddSwitchItemIcon("controller_haptics", Chr(0xF2A7), icons.IconFontAwesomeSolid, _
+		0xFFFF6B8A, 0x30FF6B8A, "Controller haptics", "Feel key moments in play", True)
+	settingsPage.AddSwitchItemIcon("voice_chat", Chr(0xF130), icons.IconFontAwesomeSolid, _
+		0xFFFFC857, 0x30FFC857, "Voice chat", "Talk with your party", False)
+	settingsPage.EndSection
+
+	settingsPage.StartSection("DISPLAY & ACCESSIBILITY", False, 0, 0)
+	settingsPage.AddSwitchItemIcon("motion_effects", Chr(0xF0EB), icons.IconFontAwesomeSolid, _
+		0xFFB794FF, 0x30B794FF, "Motion effects", "Enable animated transitions", True)
+	settingsPage.AddSwitchItemIcon("large_hud", Chr(0xF031), icons.IconFontAwesomeSolid, _
+		0xFF47E5A2, 0x3047E5A2, "Large HUD", "Increase important on-screen text", False)
+	settingsPage.EndSection
+
+	settingsPage.StartSection("NEON ACCENT STUDIO", False, 0, 0)
+	settingsPage.AddInfoItemIcon("theme_color", Chr(0xF043), icons.IconFontAwesomeSolid, _
+		0xFF7C5CFF, 0x307C5CFF, "Interface glow", "Choose your arcade accent", "CUSTOM")
+	settingsPage.AddCustomPanel("color_palette", CreateColorPalettePanel(root.Width))
+	settingsPage.EndSection
+
+	settingsPage.SetIconGlow("session_mode", 15dip, 0xFF7C5CFF)
+	settingsPage.SetIconGlow("auto_queue", 15dip, 0xFF27D8C4)
+	settingsPage.SetIconGlow("match_length", 15dip, 0xFFFFC857)
+	settingsPage.SetIconGlow("spatial_audio", 15dip, 0xFF22D3EE)
+	settingsPage.SetIconGlow("controller_haptics", 15dip, 0xFFFF6B8A)
+	settingsPage.SetIconGlow("voice_chat", 15dip, 0xFFFFC857)
+	settingsPage.SetIconGlow("motion_effects", 15dip, 0xFFB794FF)
+	settingsPage.SetIconGlow("large_hud", 15dip, 0xFF47E5A2)
+	settingsPage.SetIconGlow("theme_color", 15dip, 0xFF7C5CFF)
+End Sub
+
+Private Sub CreatePlayerCard(ParentWidth As Int) As B4XView
+	Dim playerPanel As B4XView = xui.CreatePanel("")
+	roomStatusPanel = playerPanel
+	playerPanel.SetLayoutAnimated(0, 0, 0, ParentWidth - 32dip, 132dip)
+	playerPanel.SetColorAndBorder(0xFF19162F, 1dip, selectedAccentColor, 10dip)
+
+	Dim eyebrow As Label
+	eyebrow.Initialize("")
+	eyebrow.Text = "PLAYER PROFILE  •  SEASON 04"
+	eyebrow.TextColor = 0xFF9EEAF5
+	eyebrow.TextSize = 10
+	eyebrow.Typeface = Typeface.DEFAULT_BOLD
+	playerPanel.AddView(eyebrow, 16dip, 14dip, playerPanel.Width - 150dip, 16dip)
+
+	Dim gameName As Label
+	gameName.Initialize("")
+	gameName.Text = "NEON ORBIT"
+	gameName.TextColor = 0xFFFFFFFF
+	gameName.TextSize = 19
+	gameName.Typeface = Typeface.DEFAULT_BOLD
+	playerPanel.AddView(gameName, 16dip, 36dip, playerPanel.Width - 150dip, 28dip)
+
+	Dim rank As Label
+	rank.Initialize("")
+	rank.Text = "PLATINUM III  •  TOP 8%"
+	rank.TextColor = 0xFFC5B7FF
+	rank.TextSize = 10
+	rank.Typeface = Typeface.DEFAULT_BOLD
+	playerPanel.AddView(rank, 16dip, 65dip, playerPanel.Width - 150dip, 18dip)
+
+	Dim activitylb As Label
+	activitylb.Initialize("")
+	activitylb.Text = "38 wins this season"
+	activitylb.TextColor = 0xFFB8C0D8
+	activitylb.TextSize = 11
+	playerPanel.AddView(activitylb , 16dip, 84dip, playerPanel.Width - 150dip, 17dip)
+
+	roomAccentBadge = xui.CreatePanel("")
+	roomAccentBadge.SetColorAndBorder(selectedAccentColor, 0, 0, 10dip)
+	playerPanel.AddView(roomAccentBadge, 16dip, 105dip, 72dip, 19dip)
+	Dim ready As Label
+	ready.Initialize("")
+	ready.Text = "READY"
+	ready.TextColor = 0xFFFFFFFF
+	ready.TextSize = 9
+	ready.Typeface = Typeface.DEFAULT_BOLD
+	ready.Gravity = Gravity.CENTER
+	roomAccentBadge.AddView(ready, 0, 0, roomAccentBadge.Width, roomAccentBadge.Height)
+
+	Dim controller As ImageView
+	controller.Initialize("")
+	controller.Gravity = Gravity.FILL
+	controller.Bitmap = LoadBitmap(File.DirAssets, "arcade-controller-illustration.png")
+	playerPanel.AddView(controller, playerPanel.Width - 140dip, 25dip, 128dip, 88dip)
+	Return playerPanel
+End Sub
+
+Private Sub CreateColorPalettePanel(ParentWidth As Int) As B4XView
+	Dim palettePanel As B4XView = xui.CreatePanel("")
+	palettePanel.SetLayoutAnimated(0, 0, 0, ParentWidth - 32dip, 120dip)
+
+	Dim paletteColors As List
+	paletteColors.Initialize
+	paletteColors.Add(0xFF3498DB)
+	paletteColors.Add(0xFF2ECC71)
+	paletteColors.Add(0xFF9B59B6)
+	paletteColors.Add(0xFFF1C40F)
+	paletteColors.Add(0xFFE67E22)
+	paletteColors.Add(0xFFE74C3C)
+	paletteColors.Add(0xFF1ABC9C)
+	paletteColors.Add(0xFFF48FB1)
+	paletteColors.Add(0xFF81D4FA)
+	paletteColors.Add(0xFFA5D6A7)
+	paletteColors.Add(0xFFD4AF37)
+	paletteColors.Add(0xFFB2BEC3)
+
+	For row = 0 To 1
+		For column = 0 To 5
+			Dim index As Int = row * 6 + column
+			Dim colorTile As B4XView = xui.CreatePanel("pColor")
+			Dim tileLeft As Int = 4%x + column * 14%x
+			Dim tileTop As Int = 15dip + row * 55dip
+			palettePanel.AddView(colorTile, tileLeft, tileTop, 35dip, 35dip)
+			colorTile.SetColorAndBorder(paletteColors.Get(index), 1dip, 0x40FFFFFF, 18dip)
+			colorTile.Tag = paletteColors.Get(index)
+
+			Dim checkMark As Label
+			checkMark.Initialize("")
+			checkMark.Typeface = Typeface.FONTAWESOME
+			checkMark.Text = Chr(0xF00C)
+			checkMark.TextColor = 0xFFFFFFFF
+			checkMark.TextSize = 16
+			checkMark.Gravity = Gravity.CENTER
+			checkMark.Tag = "color_check"
+			checkMark.Visible = (paletteColors.Get(index).As(Int) = selectedAccentColor)
+			colorTile.AddView(checkMark, 0, 0, 35dip, 35dip)
+		Next
+	Next
+	Return palettePanel
+End Sub
+
+Private Sub pColor_Click
+	Dim selectedTile As B4XView = Sender
+	selectedAccentColor = selectedTile.Tag
+
+	Dim paletteContainer As B4XView = selectedTile.Parent
+	For Each view As B4XView In paletteContainer.GetAllViewsRecursive
+		If view Is Label And view.Tag = "color_check" Then
+			view.Visible = (view.Parent = selectedTile)
+		End If
+	Next
+
+	If roomStatusPanel.IsInitialized Then
+		roomStatusPanel.SetColorAndBorder(0xFF19162F, 1dip, selectedAccentColor, 20dip)
+		roomAccentBadge.SetColorAndBorder(selectedAccentColor, 0, 0, 10dip)
+		settingsPage.SetIconGlow("theme_color", 15dip, selectedAccentColor)
+	End If
+	toast.Success("Arcade accent updated")
+	Log("Arcade accent color updated: " & selectedAccentColor)
+End Sub
+
+Private Sub settingsPage_SwitchChange(ItemId As String, Checked As Boolean)
+	Log(ItemId & " changed to " & Checked)
+	Select ItemId
+		Case "auto_queue"
+			If Checked Then toast.Success("Auto-queue enabled") Else toast.Info("Auto-queue paused")
+		Case "spatial_audio", "controller_haptics", "voice_chat"
+			toast.Config("Control preference updated")
+	End Select
+End Sub
+
+Private Sub settingsPage_StepperChange(ItemId As String, Value As Int)
+	Log(ItemId & " changed to " & Value)
+	toast.Config("Match duration updated")
+End Sub
+
+Private Sub settingsPage_ItemClick(ItemId As String)
+	Log("Game setting selected: " & ItemId)
+End Sub
+
+Sub Activity_KeyPress (KeyCode As Int) As Boolean
+	If KeyCode = KeyCodes.KEYCODE_BACK Then
+		Activity.Finish
+		Return True
+	End If
+	Return False
+End Sub
+
+Sub Activity_Resume
+End Sub
+
+Sub Activity_Pause (UserClosed As Boolean)
+End Sub
+

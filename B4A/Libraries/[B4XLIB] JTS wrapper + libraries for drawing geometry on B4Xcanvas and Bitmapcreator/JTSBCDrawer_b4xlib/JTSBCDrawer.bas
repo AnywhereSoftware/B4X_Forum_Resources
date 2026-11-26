@@ -58,10 +58,10 @@ Sub Class_Globals
 	'cache keyed by colour so we don't allocate per-call. Two brushes are kept
 	'eagerly hot because they're used heavily: the current stroke and fill.
 	Private mBrushCache As Map        ' Int colour -> bcbrush
-	Private mStrokeBrush As bcbrush
+	Private mStrokeBrush As BCBrush
 	Private mStrokeBrushColor As Int = 0
 	Private mStrokeBrushValid As Boolean = False
-	Private mFillBrush As bcbrush
+	Private mFillBrush As BCBrush
 	Private mFillBrushColor As Int = 0
 	Private mFillBrushValid As Boolean = False
 End Sub
@@ -69,7 +69,7 @@ End Sub
 'Initialises the drawer with a target BitmapCreator. The drawer uses the full
 'BC as target rectangle until SetTargetRect is called.
 'bc: an already-initialised BitmapCreator.
-Public Sub Initialize(bc As bitmapcreator)
+Public Sub Initialize(bc As BitmapCreator)
 	mBC = bc
 	Style.Initialize
 	mTargetRect.Initialize(0, 0, bc.mWidth, bc.mHeight)
@@ -200,7 +200,7 @@ End Sub
 
 'Returns the cached stroke brush, creating it (or replacing it) if the current
 'style colour has changed since last use.
-Private Sub GetStrokeBrush As bcbrush
+Private Sub GetStrokeBrush As BCBrush
 	If mStrokeBrushValid = False Or mStrokeBrushColor <> Style.StrokeColor Then
 		mStrokeBrush = GetBrushForColor(Style.StrokeColor)
 		mStrokeBrushColor = Style.StrokeColor
@@ -209,7 +209,7 @@ Private Sub GetStrokeBrush As bcbrush
 	Return mStrokeBrush
 End Sub
 
-Private Sub GetFillBrush As bcbrush
+Private Sub GetFillBrush As BCBrush
 	If mFillBrushValid = False Or mFillBrushColor <> Style.FillColor Then
 		mFillBrush = GetBrushForColor(Style.FillColor)
 		mFillBrushColor = Style.FillColor
@@ -220,11 +220,11 @@ End Sub
 
 'Returns a brush for an arbitrary colour. Cached, so repeated colours don't
 'allocate new bcbrush objects.
-Private Sub GetBrushForColor(color As Int) As bcbrush
+Private Sub GetBrushForColor(color As Int) As BCBrush
 	If mBrushCache.ContainsKey(color) Then
 		Return mBrushCache.Get(color)
 	End If
-	Dim b As bcbrush = mBC.CreateBrushFromColor(color)
+	Dim b As BCBrush = mBC.CreateBrushFromColor(color)
 	mBrushCache.Put(color, b)
 	Return b
 End Sub
@@ -273,6 +273,7 @@ Public Sub EndBatchAsync As ResumableSub
 	Dim tasksToRun As List = mTasks
 	If tasksToRun.Size = 0 Then
 		'Nothing to draw — return current bitmap directly.
+		mBatchRunning = False
 		Return mBC.Bitmap
 	End If	
 	mBC.DrawBitmapCreatorsAsync(Me, "JTSBCBatch", tasksToRun)
@@ -367,7 +368,7 @@ Private Sub AddPoint(p As JTSPoint)
 				mTasks.Add(mBC.AsyncDrawLine(cx, cy - r, cx, cy + r, GetStrokeBrush, Style.StrokeWidth))
 			End If
 		Case Style.SHAPE_TRIANGLE
-			Dim path As bcpath
+			Dim path As BCPath
 			path.Initialize(cx, cy - r).LineTo(cx + r, cy + r).LineTo(cx - r, cy + r).LineTo(cx, cy - r)
 			If Style.Fill Then
 				mTasks.Add(mBC.AsyncDrawPath(path, GetFillBrush, True, 0))
@@ -382,19 +383,17 @@ End Sub
 'when stroking polygon rings.
 Private Sub AddLineString(ls As JTSLineString, forceClose As Boolean)
 	If Style.Stroke = False Then Return
-	Dim geom As JTSGeometry = ls.AsGeometry
-	Dim n As Int = geom.GetNumPoints
-	If n < 2 Then Return
+	'All vertices in one call: x0, y0, x1, y1, ...
+	Dim xy() As Double = ls.GetXYArray
+	If xy.Length < 4 Then Return
 	
-	Dim p0 As JTSPoint = ls.GetPointN(0)
-	Dim path As bcpath
-	path.Initialize(WorldToBCX(p0.GetX), WorldToBCY(p0.GetY))
-	For i = 1 To n - 1
-		Dim p As JTSPoint = ls.GetPointN(i)
-		path.LineTo(WorldToBCX(p.GetX), WorldToBCY(p.GetY))
+	Dim path As BCPath
+	path.Initialize(WorldToBCX(xy(0)), WorldToBCY(xy(1)))
+	For i = 2 To xy.Length - 2 Step 2
+		path.LineTo(WorldToBCX(xy(i)), WorldToBCY(xy(i + 1)))
 	Next
 	If forceClose Then
-		path.LineTo(WorldToBCX(p0.GetX), WorldToBCY(p0.GetY))
+		path.LineTo(WorldToBCX(xy(0)), WorldToBCY(xy(1)))
 	End If
 	mTasks.Add(mBC.AsyncDrawPath(path, GetStrokeBrush, False, Style.StrokeWidth))
 End Sub
@@ -415,19 +414,17 @@ End Sub
 'Polygon without holes: simple path, drawn directly to main BC.
 Private Sub AddSimplePolygon(poly As JTSPolygon)
 	Dim shell As JTSLineString = poly.GetExteriorRing
-	Dim shellGeom As JTSGeometry = shell.AsGeometry
-	Dim n As Int = shellGeom.GetNumPoints
-	If n < 2 Then Return
+	'All shell vertices in one call: x0, y0, x1, y1, ...
+	Dim xy() As Double = shell.GetXYArray
+	If xy.Length < 4 Then Return
 	
 	'Build the shell path once. We use it for both fill and stroke (BC's
 	'async API requires no in-place modification between tasks; the path is
 	'stored as-is in the xDrawTask).
-	Dim p0 As JTSPoint = shell.GetPointN(0)
 	Dim path As BCPath
-	path.Initialize(WorldToBCX(p0.GetX), WorldToBCY(p0.GetY))
-	For i = 1 To n - 1
-		Dim p As JTSPoint = shell.GetPointN(i)
-		path.LineTo(WorldToBCX(p.GetX), WorldToBCY(p.GetY))
+	path.Initialize(WorldToBCX(xy(0)), WorldToBCY(xy(1)))
+	For i = 2 To xy.Length - 2 Step 2
+		path.LineTo(WorldToBCX(xy(i)), WorldToBCY(xy(i + 1)))
 	Next
 	'Path is closed implicitly by BC when filled. For strokes we close
 	'explicitly to ensure the outline returns to the start point.
@@ -438,7 +435,7 @@ Private Sub AddSimplePolygon(poly As JTSPolygon)
 	If Style.Stroke Then
 		'Clone before mutating so the fill task is not affected.
 		Dim strokePath As BCPath = path.Clone
-		strokePath.LineTo(WorldToBCX(p0.GetX), WorldToBCY(p0.GetY))
+		strokePath.LineTo(WorldToBCX(xy(0)), WorldToBCY(xy(1)))
 		mTasks.Add(mBC.AsyncDrawPath(strokePath, GetStrokeBrush, False, Style.StrokeWidth))
 	End If
 End Sub
@@ -456,10 +453,6 @@ End Sub
 Private Sub AddPolygonWithHoles(poly As JTSPolygon)
 	Dim lTasks As List
 	lTasks.Initialize
-	Dim myID() As String
-	mPolygonsUnderConstruction.Put(myID,mTasks.Size)
-'	Log($"added myid.....mPolygonsUnderConstruction.ContainsKey(myID):${mPolygonsUnderConstruction.ContainsKey(myID)}  ...size:${mPolygonsUnderConstruction.Size}"$)
-	mTasks.Add(lTasks)	'Use lTasks as a placeholder for the final drawOperation
 	Dim shell As JTSLineString = poly.GetExteriorRing
 	Dim numHoles As Int = poly.GetNumInteriorRing
 	
@@ -470,6 +463,12 @@ Private Sub AddPolygonWithHoles(poly As JTSPolygon)
 	Dim envW As Int = env.Width
 	Dim envH As Int = env.Height
 	If envW <= 0 Or envH <= 0 Then Return
+	
+	'Register only after the envelope check, so that an off-screen polygon
+	'does not leave EndBatchAsync waiting forever for AllPolygonsConstructed.
+	Dim myID() As String
+	mPolygonsUnderConstruction.Put(myID,mTasks.Size)
+	mTasks.Add(lTasks)	'Use lTasks as a placeholder for the final drawOperation
 	
 	'Build the temporary layer.
 	Dim bcLag As BitmapCreatorResumable
@@ -483,7 +482,7 @@ Private Sub AddPolygonWithHoles(poly As JTSPolygon)
 	
 	'1. Fill the shell.
 	If Style.Fill Then
-		Dim shellPathFill As BCPath = BuildRingPathOffset(shell, dx, dy)
+		Dim shellPathFill As BCPath = BuildRingPathOffset(shell, dx, dy, false)
 '		bcLag.DrawPath2(shellPathFill, GetFillBrush, True, 0)
 		lTasks.Add(bcLag.BC.AsyncDrawPath(shellPathFill,GetFillBrush,True,0))
 		
@@ -491,24 +490,20 @@ Private Sub AddPolygonWithHoles(poly As JTSPolygon)
 		Dim transparentBrush As BCBrush = bcLag.bc.CreateBrushFromColor(0x00000000)
 		transparentBrush.BlendAll = True
 		For h = 0 To numHoles - 1
-			Dim holePathFill As BCPath = BuildRingPathOffset(poly.GetInteriorRingN(h), dx, dy)
+			Dim holePathFill As BCPath = BuildRingPathOffset(poly.GetInteriorRingN(h), dx, dy, False)
 			lTasks.Add(bcLag.BC.asyncDrawPath(holePathFill, transparentBrush, True, 0))
 		Next
 	End If
 	
 	'3. Stroke shell and every hole on bcLag (also synchronous, on the layer).
 	If Style.Stroke Then
-		Dim shellPathStroke As BCPath = BuildRingPathOffset(shell, dx, dy)
 		'Explicitly close the stroke path.
-		Dim p0 As JTSPoint = shell.GetPointN(0)
-		shellPathStroke.LineTo(WorldToBCX(p0.GetX) + dx, WorldToBCY(p0.GetY) + dy)
+		Dim shellPathStroke As BCPath = BuildRingPathOffset(shell, dx, dy, True)
 		lTasks.Add(bcLag.bc.AsyncDrawPath(shellPathStroke, GetStrokeBrush, False, Style.StrokeWidth))
 		
 		For h = 0 To numHoles - 1
 			Dim hole As JTSLineString = poly.GetInteriorRingN(h)
-			Dim holePathStroke As BCPath = BuildRingPathOffset(hole, dx, dy)
-			Dim hp0 As JTSPoint = hole.GetPointN(0)
-			holePathStroke.LineTo(WorldToBCX(hp0.GetX) + dx, WorldToBCY(hp0.GetY) + dy)
+			Dim holePathStroke As BCPath = BuildRingPathOffset(hole, dx, dy, True)
 			lTasks.Add(bcLag.BC.AsyncDrawPath(holePathStroke, GetStrokeBrush, False, Style.StrokeWidth))
 		Next
 	End If
@@ -535,18 +530,22 @@ Private Sub AddPolygonWithHoles(poly As JTSPolygon)
 	End If
 End Sub
 
-'Helper: builds a closed BCPath for a ring, translated by (offsetX, offsetY).
+'Helper: builds a BCPath for a ring, translated by (offsetX, offsetY).
 'Used to shift world-space mBC coords into bcLag-local coords.
-Private Sub BuildRingPathOffset(ring As JTSLineString, offsetX As Float, offsetY As Float) As BCPath
-	Dim geom As JTSGeometry = ring.AsGeometry
-	Dim n As Int = geom.GetNumPoints
-	Dim p0 As JTSPoint = ring.GetPointN(0)
+'The vertices are read in one call with GetXYArray.
+'forceClose: appends the first vertex once more. A JTS ring already ends at
+'its first vertex, so this only adds a zero-length closing segment. Kept to
+'preserve the previous stroke behaviour.
+Private Sub BuildRingPathOffset(ring As JTSLineString, offsetX As Float, offsetY As Float, forceClose As Boolean) As BCPath
+	Dim xy() As Double = ring.GetXYArray
 	Dim path As BCPath
-	path.Initialize(WorldToBCX(p0.GetX) + offsetX, WorldToBCY(p0.GetY) + offsetY)
-	For i = 1 To n - 1
-		Dim p As JTSPoint = ring.GetPointN(i)
-		path.LineTo(WorldToBCX(p.GetX) + offsetX, WorldToBCY(p.GetY) + offsetY)
+	path.Initialize(WorldToBCX(xy(0)) + offsetX, WorldToBCY(xy(1)) + offsetY)
+	For i = 2 To xy.Length - 2 Step 2
+		path.LineTo(WorldToBCX(xy(i)) + offsetX, WorldToBCY(xy(i + 1)) + offsetY)
 	Next
+	If forceClose Then
+		path.LineTo(WorldToBCX(xy(0)) + offsetX, WorldToBCY(xy(1)) + offsetY)
+	End If
 	Return path
 End Sub
 

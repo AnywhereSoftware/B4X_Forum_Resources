@@ -36,9 +36,11 @@ Sub Class_Globals
 	Private mTransformDirty As Boolean = True
 	
 	#if B4J
-	'Lazy-initialised GraphicsContext2D for polygon-with-holes (B4J only).
+	'Lazy-initialised GraphicsContext2D for lines and polygons (B4J only).
 	Private mGC As JavaObject
 	Private mGCReady As Boolean = False
+	'This class as JavaObject, for the inline-Java helpers fillRings and strokeXY.
+	Private mMe As JavaObject
 	#end if
 End Sub
 
@@ -287,25 +289,22 @@ End Sub
 '       just as fast and avoids any path allocation.
 '  B4J: cnv.DrawPath auto-closes back to the first point even with
 '       Filled=False, which is wrong for open LineStrings. We bypass
-'       B4XCanvas and call GraphicsContext2D directly. This is also much
-'       faster than calling cnv.DrawLine per segment because we set
-'       stroke/width once and stream the path in a single beginPath/stroke.
+'       B4XCanvas and stroke the whole path on GraphicsContext2D in one
+'       inline-Java call (strokeXY), so there is no reflective call per vertex.
 Private Sub DrawLineString(ls As JTSLineString, forceClose As Boolean)
 	If Style.Stroke = False Then Return
-	Dim geom As JTSGeometry = ls.AsGeometry
-	Dim n As Int = geom.GetNumPoints
-	If n < 2 Then Return
+	'All vertices in one call: x0, y0, x1, y1, ...
+	Dim xy() As Double = ls.GetXYArray
+	If xy.Length < 4 Then Return
 	
 	#if B4A
-	Dim prev As JTSPoint = ls.GetPointN(0)
-	Dim px As Float = WorldToCanvasX(prev.GetX)
-	Dim py As Float = WorldToCanvasY(prev.GetY)
+	Dim px As Float = WorldToCanvasX(xy(0))
+	Dim py As Float = WorldToCanvasY(xy(1))
 	Dim firstX As Float = px
 	Dim firstY As Float = py
-	For i = 1 To n - 1
-		Dim p As JTSPoint = ls.GetPointN(i)
-		Dim cx As Float = WorldToCanvasX(p.GetX)
-		Dim cy As Float = WorldToCanvasY(p.GetY)
+	For i = 2 To xy.Length - 2 Step 2
+		Dim cx As Float = WorldToCanvasX(xy(i))
+		Dim cy As Float = WorldToCanvasY(xy(i + 1))
 		mCanvas.DrawLine(px, py, cx, cy, Style.StrokeColor, Style.StrokeWidth)
 		px = cx
 		py = cy
@@ -315,19 +314,7 @@ Private Sub DrawLineString(ls As JTSLineString, forceClose As Boolean)
 	End If
 	#else if B4J
 	EnsureGC
-	mGC.RunMethod("setStroke", Array(XuiColorToFxColor(Style.StrokeColor)))
-	mGC.RunMethod("setLineWidth", Array(Style.StrokeWidth + 0.0))
-	mGC.RunMethod("beginPath", Null)
-	Dim p0 As JTSPoint = ls.GetPointN(0)
-	mGC.RunMethod("moveTo", Array(WorldToCanvasX(p0.GetX) + 0.0, WorldToCanvasY(p0.GetY) + 0.0))
-	For i = 1 To n - 1
-		Dim p As JTSPoint = ls.GetPointN(i)
-		mGC.RunMethod("lineTo", Array(WorldToCanvasX(p.GetX) + 0.0, WorldToCanvasY(p.GetY) + 0.0))
-	Next
-	If forceClose Then
-		mGC.RunMethod("closePath", Null)
-	End If
-	mGC.RunMethod("stroke", Null)
+	mMe.RunMethod("strokeXY", Array(mGC, xy, TransformArray, Style.StrokeColor, Style.StrokeWidth + 0.0, forceClose))
 	#end if
 End Sub
 
@@ -344,35 +331,27 @@ Private Sub DrawPolygon(poly As JTSPolygon)
 	End If
 End Sub
 
-'Polygon without holes: simple B4XPath, works identically on B4A and B4J.
+'Polygon without holes. B4A: one B4XPath. B4J: one inline-Java call (fillRings)
+'that builds and fills the path on GraphicsContext2D.
 Private Sub DrawSimplePolygon(poly As JTSPolygon)
 	Dim shell As JTSLineString = poly.GetExteriorRing
-	Dim shellGeom As JTSGeometry = shell.AsGeometry
-	Dim n As Int = shellGeom.GetNumPoints
-	If n < 2 Then Return
+	'All shell vertices in one call: x0, y0, x1, y1, ...
+	Dim xy() As Double = shell.GetXYArray
+	If xy.Length < 4 Then Return
 	
 	If Style.Fill Then
 		#if B4A
-		Dim p0 As JTSPoint = shell.GetPointN(0)
 		Dim path As B4XPath
-		path.Initialize(WorldToCanvasX(p0.GetX), WorldToCanvasY(p0.GetY))
-		For i = 1 To n - 1
-			Dim p As JTSPoint = shell.GetPointN(i)
-			path.LineTo(WorldToCanvasX(p.GetX), WorldToCanvasY(p.GetY))
+		path.Initialize(WorldToCanvasX(xy(0)), WorldToCanvasY(xy(1)))
+		For i = 2 To xy.Length - 2 Step 2
+			path.LineTo(WorldToCanvasX(xy(i)), WorldToCanvasY(xy(i + 1)))
 		Next
 		mCanvas.DrawPath(path, Style.FillColor, True, 0)
 		#else if B4J
-		EnsureGC	
-		'Set even-odd fill rule and fill colour.
-		Dim fillRule As JavaObject
-		fillRule.InitializeStatic("javafx.scene.shape.FillRule")
-		mGC.RunMethod("setFillRule", Array(fillRule.GetField("EVEN_ODD")))
-		mGC.RunMethod("setFill", Array(XuiColorToFxColor(Style.FillColor)))
-	
-		'Build the path.
-		mGC.RunMethod("beginPath", Null)
-		AddRingToGC(shell)
-		mGC.RunMethod("fill", Null)
+		EnsureGC
+		Dim rings(1) As Object
+		rings(0) = xy
+		mMe.RunMethod("fillRings", Array(mGC, rings, TransformArray, Style.FillColor))
 		#end if
 	End If
 	
@@ -388,7 +367,8 @@ End Sub
 '  B4A: Android Path is even-odd fill by default; one B4XPath with multiple
 '       subpaths (each ring re-opened with moveTo) produces correct fill.
 '  B4J: B4XCanvas.DrawPath does not expose multiple subpaths reliably; we go
-'       directly to javafx.scene.canvas.GraphicsContext2D with FillRule.EVEN_ODD.
+'       directly to javafx.scene.canvas.GraphicsContext2D with FillRule.EVEN_ODD,
+'       all rings in one inline-Java call (fillRings).
 'In both cases we then stroke each ring separately for a clean outline.
 Private Sub DrawPolygonWithHoles(poly As JTSPolygon)
 	Dim shell As JTSLineString = poly.GetExteriorRing
@@ -413,35 +393,29 @@ End Sub
 
 #if B4A
 Private Sub FillPolygonWithHoles_B4A(shell As JTSLineString, poly As JTSPolygon, numHoles As Int)
-	Dim shellGeom As JTSGeometry = shell.AsGeometry
-	Dim n As Int = shellGeom.GetNumPoints
-	If n < 2 Then Return
+	'All shell vertices in one call: x0, y0, x1, y1, ...
+	Dim xy() As Double = shell.GetXYArray
+	If xy.Length < 4 Then Return
 	
-	Dim p0 As JTSPoint = shell.GetPointN(0)
 	Dim path As B4XPath
-	path.Initialize(WorldToCanvasX(p0.GetX), WorldToCanvasY(p0.GetY))
-	For i = 1 To n - 1
-		Dim p As JTSPoint = shell.GetPointN(i)
-		path.LineTo(WorldToCanvasX(p.GetX), WorldToCanvasY(p.GetY))
+	path.Initialize(WorldToCanvasX(xy(0)), WorldToCanvasY(xy(1)))
+	For i = 2 To xy.Length - 2 Step 2
+		path.LineTo(WorldToCanvasX(xy(i)), WorldToCanvasY(xy(i + 1)))
 	Next
 	'Close shell explicitly so subsequent moveTo starts a fresh subpath cleanly.
-	path.LineTo(WorldToCanvasX(p0.GetX), WorldToCanvasY(p0.GetY))
+	path.LineTo(WorldToCanvasX(xy(0)), WorldToCanvasY(xy(1)))
 	
 	'Each hole: re-open with moveTo to create a new subpath.
 	'B4XPath has no moveTo, so reach through JavaObject.
 	Dim pjo As JavaObject = path
 	For h = 0 To numHoles - 1
-		Dim ring As JTSLineString = poly.GetInteriorRingN(h)
-		Dim rGeom As JTSGeometry = ring.AsGeometry
-		Dim rn As Int = rGeom.GetNumPoints
-		If rn < 2 Then Continue
-		Dim rp0 As JTSPoint = ring.GetPointN(0)
-		Dim rx0 As Float = WorldToCanvasX(rp0.GetX)
-		Dim ry0 As Float = WorldToCanvasY(rp0.GetY)
+		Dim rxy() As Double = poly.GetInteriorRingN(h).GetXYArray
+		If rxy.Length < 4 Then Continue
+		Dim rx0 As Float = WorldToCanvasX(rxy(0))
+		Dim ry0 As Float = WorldToCanvasY(rxy(1))
 		pjo.RunMethod("moveTo", Array(rx0, ry0))
-		For i = 1 To rn - 1
-			Dim rp As JTSPoint = ring.GetPointN(i)
-			path.LineTo(WorldToCanvasX(rp.GetX), WorldToCanvasY(rp.GetY))
+		For i = 2 To rxy.Length - 2 Step 2
+			path.LineTo(WorldToCanvasX(rxy(i)), WorldToCanvasY(rxy(i + 1)))
 		Next
 		path.LineTo(rx0, ry0)
 	Next
@@ -456,52 +430,79 @@ End Sub
 #end if
 
 #if B4J
+'Gets the GraphicsContext2D of the canvas and a JavaObject for this class
+'(for the inline-Java helpers) the first time they are needed.
 Private Sub EnsureGC
 	If mGCReady Then Return
 	mGC = mCanvas.As(JavaObject).GetFieldJO("cvs").RunMethodJO("getObject", Null).RunMethod("getGraphicsContext2D", Null)
+	mMe = Me
 	mGCReady = True
 End Sub
 
+'Fills the shell and the holes as one even-odd path, in one inline-Java call.
 Private Sub FillPolygonWithHoles_B4J(shell As JTSLineString, poly As JTSPolygon, numHoles As Int)
 	EnsureGC
-	
-	'Set even-odd fill rule and fill colour.
-	Dim fillRule As JavaObject
-	fillRule.InitializeStatic("javafx.scene.shape.FillRule")
-	mGC.RunMethod("setFillRule", Array(fillRule.GetField("EVEN_ODD")))
-	mGC.RunMethod("setFill", Array(XuiColorToFxColor(Style.FillColor)))
-	
-	'Build the path.
-	mGC.RunMethod("beginPath", Null)
-	AddRingToGC(shell)
+	'Each ring as x0, y0, x1, y1, ... read in one call with GetXYArray
+	Dim rings(numHoles + 1) As Object
+	rings(0) = shell.GetXYArray
 	For h = 0 To numHoles - 1
-		AddRingToGC(poly.GetInteriorRingN(h))
+		rings(h + 1) = poly.GetInteriorRingN(h).GetXYArray
 	Next
-	mGC.RunMethod("fill", Null)
+	mMe.RunMethod("fillRings", Array(mGC, rings, TransformArray, Style.FillColor))
 End Sub
 
-Private Sub AddRingToGC(ring As JTSLineString)
-	Dim ringGeom As JTSGeometry = ring.AsGeometry
-	Dim n As Int = ringGeom.GetNumPoints
-	If n < 2 Then Return
-	Dim p0 As JTSPoint = ring.GetPointN(0)
-	Dim x0 As Double = WorldToCanvasX(p0.GetX)
-	Dim y0 As Double = WorldToCanvasY(p0.GetY)
-	mGC.RunMethod("moveTo", Array(x0, y0))
-	For i = 1 To n - 1
-		Dim p As JTSPoint = ring.GetPointN(i)
-		mGC.RunMethod("lineTo", Array(WorldToCanvasX(p.GetX) + 0.0, WorldToCanvasY(p.GetY) + 0.0))
-	Next
-	mGC.RunMethod("closePath", Null)
-End Sub
-
-Private Sub XuiColorToFxColor(xuiColor As Int) As JavaObject
-	Dim a As Int = Bit.And(Bit.ShiftRight(xuiColor, 24), 0xFF)
-	Dim r As Int = Bit.And(Bit.ShiftRight(xuiColor, 16), 0xFF)
-	Dim g As Int = Bit.And(Bit.ShiftRight(xuiColor, 8),  0xFF)
-	Dim b As Int = Bit.And(xuiColor, 0xFF)
-	Dim colorCls As JavaObject
-	colorCls.InitializeStatic("javafx.scene.paint.Color")
-	Return colorCls.RunMethod("rgb", Array(r, g, b, a / 255.0))
+'Returns the world-to-canvas transform for the inline-Java helpers:
+'scaleX, scaleY, offsetX, offsetY, minX, maxY. The helpers compute
+'canvasX = offsetX + (worldX - minX) * scaleX and
+'canvasY = offsetY + (maxY - worldY) * scaleY, as WorldToCanvasX/Y do.
+'EnsureTransform must have run (DrawGeometry calls it).
+Private Sub TransformArray As Double()
+	Return Array As Double(mScaleX, mScaleY, mOffsetX, mOffsetY, mMinX, mMaxY)
 End Sub
 #end if
+
+#If B4J
+#If JAVA
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.FillRule;
+
+/** Converts a B4X ARGB colour to a JavaFX colour. */
+private static Color fxColor(int argb) {
+	return Color.rgb((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, ((argb >>> 24) & 0xFF) / 255.0);
+}
+
+/** Appends xy (x0, y0, x1, y1, ... in world coordinates) as one subpath to
+ *  the current path of gc. t = scaleX, scaleY, offsetX, offsetY, minX, maxY. */
+private static void appendXY(GraphicsContext gc, double[] xy, double[] t, boolean close) {
+	gc.moveTo(t[2] + (xy[0] - t[4]) * t[0], t[3] + (t[5] - xy[1]) * t[1]);
+	for (int i = 2; i + 1 < xy.length; i += 2) {
+		gc.lineTo(t[2] + (xy[i] - t[4]) * t[0], t[3] + (t[5] - xy[i + 1]) * t[1]);
+	}
+	if (close) gc.closePath();
+}
+
+/** Fills the rings as one path with the even-odd rule, so rings after the
+ *  first become holes. Each element of rings is a double[] as in appendXY;
+ *  rings with fewer than two points are skipped. */
+public void fillRings(GraphicsContext gc, Object[] rings, double[] t, int argb) {
+	gc.setFillRule(FillRule.EVEN_ODD);
+	gc.setFill(fxColor(argb));
+	gc.beginPath();
+	for (Object r : rings) {
+		double[] xy = (double[]) r;
+		if (xy.length >= 4) appendXY(gc, xy, t, true);
+	}
+	gc.fill();
+}
+
+/** Strokes xy as one path, closed back to the first point if close is true. */
+public void strokeXY(GraphicsContext gc, double[] xy, double[] t, int argb, double width, boolean close) {
+	gc.setStroke(fxColor(argb));
+	gc.setLineWidth(width);
+	gc.beginPath();
+	appendXY(gc, xy, t, close);
+	gc.stroke();
+}
+#End If
+#End If

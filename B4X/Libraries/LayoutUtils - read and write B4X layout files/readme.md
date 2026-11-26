@@ -1,10 +1,10 @@
 ###  LayoutUtils - read and write B4X layout files by Erel
-### 11/09/2026
+### 11/15/2026
 [B4X Forum - B4X - Libraries](https://www.b4x.com/android/forum/threads/172516/)
 
 \*\*\* Work in progress. The API is not final \*\*\*  
   
-BalConvterer and JsonLayouts (<https://www.b4x.com/android/forum/threads/b4x-jsonlayouts-synchronize-json-and-binary-layouts.167398/#content>) are tools that convert the binary layout files to json format. They retain the structure exactly as in the binary file. LayoutUtils evolved from these tools and provides a higher level representation of the layout data. It can be used to manipulate layout files. As layout files are loaded from the assets folder, and the assets folder is read-only, it is not possible to manipulate layouts at runtime (maybe in the future…). The expected usage of this tool is as a macro or custom build action.   
+BalConvterer and JsonLayouts (<https://www.b4x.com/android/forum/threads/b4x-jsonlayouts-synchronize-json-and-binary-layouts.167398/#content>) are tools that convert the binary layout files to json format. They retain the structure exactly as in the binary file. LayoutUtils evolved from these tools and provides a higher level representation of the layout data. It can be used to manipulate layout files. As layout files are loaded from the assets folder, and the assets folder is read-only, it is not possible to manipulate layouts at runtime (maybe in the future…). The expected usage of this tool is as a macro or custom build action.  
   
 For example:  
 

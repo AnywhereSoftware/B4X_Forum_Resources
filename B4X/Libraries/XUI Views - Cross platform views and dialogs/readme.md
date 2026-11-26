@@ -1,5 +1,5 @@
 ###  XUI Views - Cross platform views and dialogs by Erel
-### 11/26/2025
+### 11/22/2026
 [B4X Forum - B4X - Libraries](https://www.b4x.com/android/forum/threads/100836/)
 
 [MEDIA=vimeo]311915599[/MEDIA]  
@@ -97,6 +97,7 @@ End Sub
   
 **Updates**  
   
+V2.67 - B4XDialog (with title) is draggable. Set B4XDialog.Draggable = False to disable.  
 V2.66 - B4XFloatTextField.ShowAcceptButtonWhenEmpty field. If True then the V button appears even if the text field is empty. It is True by default in B4i. This is useful to allow the user to hide the keyboard.  
 V2.65 - B4XProgressDialog - new dialog, B4XLoadingIndicator - style can be changed programmatically, B4XFloatTextField.Enabled property.  
 V2.60 - B4XDateTemplate.MonthsNames is public. You can use it to customize the names.  

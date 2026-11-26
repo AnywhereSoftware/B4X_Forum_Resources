@@ -169,7 +169,7 @@ Private Sub btn_Click
 	sheet.Initialize("sheet", "", B4iCancelButton, "", mItems)
 	sheet.Show(mBase)
 	Wait For sheet_Click (Item As String)
-	if B4iCancelButton <> "" and Item = B4iCancelButton Then Return
+	If B4iCancelButton <> "" And Item = B4iCancelButton Then Return
 	setSelectedIndex(mItems.IndexOf(Item))
 	LastSelectedIndex = -1
 	RaiseEvent

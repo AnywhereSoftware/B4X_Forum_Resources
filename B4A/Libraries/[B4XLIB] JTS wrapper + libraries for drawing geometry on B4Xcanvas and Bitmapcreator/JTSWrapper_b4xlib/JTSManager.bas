@@ -449,7 +449,7 @@ End Sub
 'wktString: e.g. "POINT(10.5 59.9)" or "POLYGON((10 59, 11 59, 11 60, 10 60, 10 59))".
 Public Sub FromWKT(wktString As String) As JTSGeometry
 	Dim reader As JavaObject
-	reader.InitializeNewInstance("org.locationtech.jts.io.WKTReader", Null)
+	reader.InitializeNewInstance("org.locationtech.jts.io.WKTReader", Array(mFactory))
 	Dim raw As JavaObject
 	raw = reader.RunMethod("read", Array(wktString))
 	Dim geom As JTSGeometry
@@ -480,7 +480,7 @@ End Sub
 'wkbBytes: raw binary WKB data, e.g. read from a database BLOB.
 Public Sub FromWKB(wkbBytes() As Byte) As JTSGeometry
 	Dim reader As JavaObject
-	reader.InitializeNewInstance("org.locationtech.jts.io.WKBReader", Null)
+	reader.InitializeNewInstance("org.locationtech.jts.io.WKBReader", Array(mFactory))
 	Dim raw As JavaObject
 	raw = reader.RunMethod("read", Array(wkbBytes))
 	Dim geom As JTSGeometry
@@ -509,7 +509,7 @@ End Sub
 'hexString: hex-encoded WKB, e.g. as stored in a spatial database column.
 Public Sub FromWKBHex(hexString As String) As JTSGeometry
 	Dim reader As JavaObject
-	reader.InitializeNewInstance("org.locationtech.jts.io.WKBReader", Null)
+	reader.InitializeNewInstance("org.locationtech.jts.io.WKBReader", Array(mFactory))
 	Dim bytes() As Byte = reader.RunMethod("hexToBytes", Array(hexString))
 	Dim raw As JavaObject
 	raw = reader.RunMethod("read", Array(bytes))

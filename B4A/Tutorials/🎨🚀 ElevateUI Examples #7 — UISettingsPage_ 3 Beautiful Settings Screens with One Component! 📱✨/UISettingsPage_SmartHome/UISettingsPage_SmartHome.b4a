@@ -1,0 +1,211 @@
+﻿Build1=Default,b4a.uisettingssmarthome
+File1=Layout.bal
+FileGroup1=Default Group
+Group=Default Group
+Library1=core
+Library2=ime
+Library3=xui
+Library4=elevateui
+ManifestCode='This code will be applied to the manifest file during compilation.~\n~'You do not need to modify it in most cases.~\n~'See this link for for more information: https://www.b4x.com/forum/showthread.php?p=78136~\n~AddManifestText(~\n~<uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36"/>~\n~<supports-screens android:largeScreens="true" ~\n~    android:normalScreens="true" ~\n~    android:smallScreens="true" ~\n~    android:anyDensity="true"/>)~\n~SetApplicationAttribute(android:icon, "@drawable/icon")~\n~SetApplicationAttribute(android:label, "$LABEL$")~\n~CreateResourceFromFile(Macro, Themes.LightTheme)~\n~'End of default text.~\n~
+Module1=Starter
+NumberOfFiles=1
+NumberOfLibraries=4
+NumberOfModules=1
+Version=14.2
+@EndOfDesignText@
+#Region  Project Attributes 
+    #ApplicationLabel: UISettings Smart Home
+    #VersionCode: 1
+    #VersionName: 1.0
+    #SupportedOrientations: unspecified
+    #EdgeToEdgeOldDevices: True
+    #R8Optimizer: true
+#End Region
+
+#Region  Activity Attributes 
+    #FullScreen: true
+    #IncludeTitle: false
+#End Region
+Sub Process_Globals
+	Private xui As XUI
+End Sub
+
+Sub Globals
+	Private ime As IME
+	Private root As B4XView
+	Private settingsPage As UISettingsPage
+	Private icons As UIIconFont
+	Private toast As UITastyToast
+End Sub
+
+Sub Activity_Create(FirstTime As Boolean)
+	' Match the system bars to the top and bottom colors of this screen.
+	UtilsUI.SetStatusBarColor(xui.Color_RGB(255, 247, 237))
+	UtilsUI.SetNavigationBarColor(xui.Color_RGB(224, 242, 254))
+	toast.Initialize
+	BuildScreen
+End Sub
+
+Private Sub BuildScreen
+	ime.Initialize("ime")
+	root = xui.CreatePanel("")
+	Dim Content As Rect = ime.GetContentRect
+	Activity.AddView(root, Content.Left, Content.Top, Content.Width, Content.Height)
+	ime.UpdatePercentageReference(root.Width, root.Height)
+	icons.Initialize
+
+	Dim gradient As UIGradientMarket
+	gradient.Initialize
+	Dim backgroundColorList As List
+	backgroundColorList.Initialize
+	backgroundColorList.Add(0xFFFFF7ED)
+	backgroundColorList.Add(0xFFFEF3C7)
+	backgroundColorList.Add(0xFFE0F2FE)
+	gradient.SetGradient(Activity, "TOP_BOTTOM", backgroundColorList)
+
+	settingsPage.Initialize(Me, "settingsPage")
+	settingsPage.setLayoutStyle(settingsPage.STYLE_GROUPED)
+	settingsPage.AddToParent(root, 0, 0, root.Width, root.Height)
+	settingsPage.setBackgroundColor(xui.Color_Transparent)
+	settingsPage.setCardBackgroundColor(0xF8FFFFFF)
+	settingsPage.setHeaderTitleColor(0xFF1C2736)
+	settingsPage.setHeaderSubtitleColor(0xFF64748B)
+	settingsPage.SectionTitleColor = 0xFFB45309
+	settingsPage.setItemTitleColor(0xFF1E293B)
+	settingsPage.setItemSubtitleColor(0xFF64748B)
+	settingsPage.setDividerColor(0x1F475569)
+	settingsPage.SwitchOnColor = 0xFFF59E0B
+
+	settingsPage.AddHeader("Home controls", "Comfort, safety, and energy", "FH", 0xFFF59E0B)
+	settingsPage.StartSection("ENERGY SNAPSHOT", False, 0, 0)
+	settingsPage.AddCustomPanel("energy_summary", CreateEnergySummaryPanel(root.Width))
+	settingsPage.EndSection
+
+	settingsPage.StartSection("COMFORT", False, 0, 0)
+	settingsPage.AddSwitchItemIcon("quiet_hours", Chr(0xF186), icons.IconFontAwesomeSolid, _
+		0xFFFFFFFF, 0xFF6366F1, "Quiet hours", "Dim lights after bedtime", True)
+	settingsPage.AddSwitchItemIcon("welcome_scene", Chr(0xF015), icons.IconFontAwesomeSolid, _
+		0xFFFFFFFF, 0xFFF59E0B, "Welcome scene", "Set the entry lights when you arrive", True)
+	settingsPage.AddStepperItemIcon("standby_delay", Chr(0xF017), icons.IconFontAwesomeSolid, _
+		0xFFFFFFFF, 0xFF0EA5E9, "Standby delay", "Minutes before devices sleep", 1, 30, 1, 10)
+	settingsPage.EndSection
+
+	settingsPage.StartSection("SAFETY & PRIVACY", False, 0, 0)
+	settingsPage.AddSwitchItemIcon("door_alerts", Chr(0xF0A7), icons.IconFontAwesomeSolid, _
+		0xFFFFFFFF, 0xFFEF4444, "Door alerts", "Notify me when a door is left open", True)
+	settingsPage.AddItemIcon("device_access", Chr(0xF21B), icons.IconFontAwesomeSolid, _
+		0xFFFFFFFF, 0xFF64748B, "Device access", "Manage people and permissions")
+	settingsPage.EndSection
+
+	settingsPage.StartSection("ENERGY", False, 0, 0)
+	settingsPage.AddInfoItemIcon("hub_status", Chr(0xF1EB), icons.IconFontAwesomeSolid, _
+		0xFF0EA5A4, 0x300EA5A4, "Home energy hub", "Connected to 8 devices", "ONLINE")
+	settingsPage.AddSwitchItemIcon("eco_schedule", Chr(0xF06C), icons.IconFontAwesomeSolid, _
+		0xFFFFFFFF, 0xFF16A34A, "Eco schedule", "Reduce usage while everyone is away", False)
+	settingsPage.EndSection
+	settingsPage.SetIconGlow("door_alerts", 8dip, 0xFFEF4444)
+	settingsPage.SetIconGlow("eco_schedule", 8dip, 0xFF16A34A)
+End Sub
+
+Private Sub CreateEnergySummaryPanel(ParentWidth As Int) As B4XView
+	Dim energyPanel As B4XView = xui.CreatePanel("")
+	energyPanel.SetLayoutAnimated(0, 0, 0, ParentWidth - 32dip, 184dip)
+	energyPanel.SetColorAndBorder(0xF8FFFFFF, 1dip, 0xFFE8DCC2, 20dip)
+
+	Dim eyebrow As Label
+	eyebrow.Initialize("")
+	eyebrow.Text = "HOME ENERGY  /  LAST 7 DAYS"
+	eyebrow.TextColor = 0xFFB45309
+	eyebrow.TextSize = 10
+	eyebrow.Typeface = Typeface.DEFAULT_BOLD
+	energyPanel.AddView(eyebrow, 16dip, 12dip, energyPanel.Width - 32dip, 16dip)
+
+	Dim headline As Label
+	headline.Initialize("")
+	headline.Text = "A quieter energy week"
+	headline.TextColor = 0xFF1C2736
+	headline.TextSize = 16
+	headline.Typeface = Typeface.DEFAULT_BOLD
+	energyPanel.AddView(headline, 16dip, 32dip, energyPanel.Width - 90dip, 23dip)
+
+	Dim percentage As Label
+	percentage.Initialize("")
+	percentage.Text = "62%"
+	percentage.TextColor = 0xFF0F766E
+	percentage.TextSize = 22
+	percentage.Typeface = Typeface.DEFAULT_BOLD
+	percentage.Gravity = Gravity.CENTER
+	energyPanel.AddView(percentage, energyPanel.Width - 76dip, 28dip, 60dip, 30dip)
+
+	Dim caption As Label
+	caption.Initialize("")
+	caption.Text = "of your weekly goal"
+	caption.TextColor = 0xFF64748B
+	caption.TextSize = 11
+	energyPanel.AddView(caption, 16dip, 55dip, energyPanel.Width - 32dip, 16dip)
+
+	Dim weeklyChart As UILineChart
+	weeklyChart.Initialize(Me, "weeklyChart")
+	weeklyChart.AddToParent(energyPanel, 8dip, 74dip, energyPanel.Width - 16dip, 100dip)
+	weeklyChart.setColorLine(0xFF0EA5A4)
+	weeklyChart.setShowValues(False)
+	weeklyChart.setShowFill(True)
+	weeklyChart.setCurves(True)
+	weeklyChart.setShowGrid(True)
+	weeklyChart.setShowAxes(False)
+	weeklyChart.setShowYAxisValues(False)
+	weeklyChart.setGridColor(0xFFE2E8F0)
+	weeklyChart.setXAxisTextColor(0xFF64748B)
+	Dim dayLabels As List
+	dayLabels.Initialize
+	dayLabels.Add("M")
+	dayLabels.Add("T")
+	dayLabels.Add("W")
+	dayLabels.Add("T")
+	dayLabels.Add("F")
+	dayLabels.Add("S")
+	dayLabels.Add("S")
+	Dim energyValues As List
+	energyValues.Initialize
+	energyValues.Add(19)
+	energyValues.Add(16)
+	energyValues.Add(20)
+	energyValues.Add(13)
+	energyValues.Add(17)
+	energyValues.Add(11)
+	energyValues.Add(14)
+	weeklyChart.setData(dayLabels, energyValues)
+	Return energyPanel
+End Sub
+
+Private Sub settingsPage_SwitchChange(ItemId As String, Checked As Boolean)
+	Log(ItemId & " changed to " & Checked)
+	If ItemId = "eco_schedule" Then
+		If Checked Then toast.Success("Eco schedule enabled") Else toast.Info("Eco schedule paused")
+	Else If ItemId = "door_alerts" Then
+		If Checked Then toast.Success("Door alerts enabled") Else toast.Info("Door alerts paused")
+	End If
+End Sub
+
+Private Sub settingsPage_StepperChange(ItemId As String, Value As Int)
+	Log(ItemId & " changed to " & Value)
+End Sub
+
+Private Sub settingsPage_ItemClick(ItemId As String)
+	Log("Home setting selected: " & ItemId)
+End Sub
+
+Sub Activity_KeyPress (KeyCode As Int) As Boolean
+	If KeyCode = KeyCodes.KEYCODE_BACK Then
+		Activity.Finish
+		Return True
+	End If
+	Return False
+End Sub
+
+Sub Activity_Resume
+End Sub
+
+Sub Activity_Pause (UserClosed As Boolean)
+End Sub
+

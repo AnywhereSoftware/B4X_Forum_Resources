@@ -1,0 +1,190 @@
+﻿Build1=Default,b4a.uisettingspage
+File1=Layout.bal
+File2=wellness-routine-illustration.png
+FileGroup1=Default Group
+FileGroup2=Default Group
+Group=Default Group
+Library1=core
+Library2=ime
+Library3=xui
+Library4=elevateui
+ManifestCode='This code will be applied to the manifest file during compilation.~\n~'You do not need to modify it in most cases.~\n~'See this link for for more information: https://www.b4x.com/forum/showthread.php?p=78136~\n~AddManifestText(~\n~<uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36"/>~\n~<supports-screens android:largeScreens="true" ~\n~    android:normalScreens="true" ~\n~    android:smallScreens="true" ~\n~    android:anyDensity="true"/>)~\n~SetApplicationAttribute(android:icon, "@drawable/icon")~\n~SetApplicationAttribute(android:label, "$LABEL$")~\n~CreateResourceFromFile(Macro, Themes.LightTheme)~\n~'End of default text.~\n~
+Module1=Starter
+NumberOfFiles=2
+NumberOfLibraries=4
+NumberOfModules=1
+Version=14.2
+@EndOfDesignText@
+#Region  Project Attributes 
+    #ApplicationLabel: UISettingsPage
+    #VersionCode: 1
+    #VersionName: 1.0
+    #SupportedOrientations: unspecified
+    #EdgeToEdgeOldDevices: True
+    #R8Optimizer: true
+#End Region
+
+#Region  Activity Attributes 
+    #FullScreen: true
+    #IncludeTitle: false
+#End Region
+Sub Process_Globals
+	Private xui As XUI
+End Sub
+
+Sub Globals
+	Private ime As IME
+	Private root As B4XView
+	Private settingsPage As UISettingsPage
+	Private icons As UIIconFont
+	Private toast As UITastyToast
+End Sub
+
+Sub Activity_Create(FirstTime As Boolean)
+	' Match the system bars to the first and last colors of the wellness gradient.
+	UtilsUI.SetStatusBarColor(xui.Color_RGB(224, 242, 254))
+	UtilsUI.SetNavigationBarColor(xui.Color_RGB(209, 250, 229))
+	toast.Initialize
+	BuildScreen
+End Sub
+
+Private Sub BuildScreen
+	ime.Initialize("ime")
+	root = xui.CreatePanel("")
+	Dim Content As Rect = ime.GetContentRect
+	Activity.AddView(root, Content.Left, Content.Top, Content.Width, Content.Height)
+	ime.UpdatePercentageReference(root.Width, root.Height)
+	icons.Initialize
+
+	Dim gradient As UIGradientMarket
+	gradient.Initialize
+	Dim backgroundColorList As List
+	backgroundColorList.Initialize
+	backgroundColorList.Add(0xFFE0F2FE)
+	backgroundColorList.Add(0xFFEDE9FE)
+	backgroundColorList.Add(0xFFD1FAE5)
+	gradient.SetGradient(Activity, "TOP_BOTTOM", backgroundColorList)
+
+	settingsPage.Initialize(Me, "settingsPage")
+	settingsPage.setLayoutStyle(settingsPage.STYLE_GROUPED)
+	settingsPage.AddToParent(root, 0, 0, root.Width, root.Height)
+	settingsPage.setBackgroundColor(xui.Color_Transparent)
+	settingsPage.setCardBackgroundColor(0xF5FFFFFF)
+	settingsPage.setHeaderTitleColor(0xFF14243A)
+	settingsPage.setHeaderSubtitleColor(0xFF52647A)
+	settingsPage.SectionTitleColor = 0xFF168F86
+	settingsPage.setItemTitleColor(0xFF1E293B)
+	settingsPage.setItemSubtitleColor(0xFF64748B)
+	settingsPage.setDividerColor(0x1F334155)
+	settingsPage.SwitchOnColor = 0xFF35B998
+
+	settingsPage.AddHeader("Care preferences", "A calmer way to stay on track", "MC", 0xFF35B998)
+	settingsPage.StartSection("YOUR WEEK", False, 0, 0)
+	settingsPage.AddCustomPanel("health_summary", CreateHealthSummaryPanel(root.Width))
+	settingsPage.EndSection
+
+	settingsPage.StartSection("DAILY CARE", False, 0, 0)
+	settingsPage.AddSwitchItemIcon("medicine_reminders", Chr(0xF0F3), icons.IconFontAwesomeSolid, _
+		0xFFFFFFFF, 0xFF35B998, "Medication reminders", "Get a gentle nudge when it is time", True)
+	settingsPage.AddSwitchItemIcon("appointment_alerts", Chr(0xF073), icons.IconFontAwesomeSolid, _
+		0xFFFFFFFF, 0xFF6366F1, "Appointment alerts", "Keep upcoming visits on your radar", True)
+	settingsPage.AddStepperItemIcon("reminder_lead", Chr(0xF017), icons.IconFontAwesomeSolid, _
+		0xFFFFFFFF, 0xFF0EA5E9, "Reminder lead time", "Minutes before a scheduled dose", 5, 60, 5, 15)
+	settingsPage.EndSection
+
+	settingsPage.StartSection("APP EXPERIENCE", False, 0, 0)
+	settingsPage.AddSwitchItemIcon("weekly_summary", Chr(0xF201), icons.IconFontAwesomeSolid, _
+		0xFFFFFFFF, 0xFF8B5CF6, "Weekly health summary", "Receive a simple progress recap", False)
+	settingsPage.AddItemIcon("language", Chr(0xF0AC), icons.IconFontAwesomeSolid, _
+		0xFFFFFFFF, 0xFF14B8A6, "Language & units", "English  •  Metric")
+	settingsPage.EndSection
+
+	settingsPage.StartSection("DATA & PRIVACY", False, 0, 0)
+	settingsPage.AddInfoItemIcon("cloud_sync", Chr(0xF0C2), icons.IconFontAwesomeSolid, _
+		0xFFFFFFFF, 0xFF3B82F6, "Secure cloud sync", "Your care data is backed up", "Protected")
+	settingsPage.AddItemIcon("privacy", Chr(0xF21B), icons.IconFontAwesomeSolid, _
+		0xFFFFFFFF, 0xFF64748B, "Privacy & permissions", "Review your data choices")
+	settingsPage.EndSection
+	settingsPage.SetIconGlow("medicine_reminders", 8dip, 0xFF35B998)
+	settingsPage.SetIconGlow("appointment_alerts", 8dip, 0xFF6366F1)
+	settingsPage.SetIconGlow("cloud_sync", 8dip, 0xFF3B82F6)
+End Sub
+
+Private Sub CreateHealthSummaryPanel(ParentWidth As Int) As B4XView
+	Dim summaryPanel As B4XView = xui.CreatePanel("")
+	summaryPanel.SetLayoutAnimated(0, 0, 0, ParentWidth - 32dip, 124dip)
+	summaryPanel.SetColorAndBorder(0xF5FFFFFF, 1dip, 0xFFC8EEE4, 10dip)
+
+	Dim eyebrow As Label
+	eyebrow.Initialize("")
+	eyebrow.Text = "WEEKLY RHYTHM"
+	eyebrow.TextColor = 0xFF168F86
+	eyebrow.TextSize = 10
+	eyebrow.Typeface = Typeface.DEFAULT_BOLD
+	summaryPanel.AddView(eyebrow, 16dip, 15dip, summaryPanel.Width - 150dip, 16dip)
+
+	Dim headline As Label
+	headline.Initialize("")
+	headline.Text = "6-day care streak"
+	headline.TextColor = 0xFF15324A
+	headline.TextSize = 16
+	headline.Typeface = Typeface.DEFAULT_BOLD
+	summaryPanel.AddView(headline, 16dip, 35dip, summaryPanel.Width - 150dip, 23dip)
+
+	Dim caption As Label
+	caption.Initialize("")
+	caption.Text = "18 of 21 check-ins complete"
+	caption.TextColor = 0xFF64748B
+	caption.TextSize = 11
+	summaryPanel.AddView(caption, 16dip, 61dip, summaryPanel.Width - 150dip, 18dip)
+
+	Dim illustration As ImageView
+	illustration.Initialize("")
+	illustration.Gravity = Gravity.FILL
+	illustration.Bitmap = LoadBitmap(File.DirAssets, "wellness-routine-illustration.png")
+	summaryPanel.AddView(illustration, summaryPanel.Width - 136dip, 10dip, 120dip, 80dip)
+
+	Dim track As B4XView = xui.CreatePanel("")
+	track.SetColorAndBorder(0xFFDCEBE7, 0, 0, 4dip)
+	summaryPanel.AddView(track, 16dip, 101dip, summaryPanel.Width - 32dip, 7dip)
+	Dim progress As B4XView = xui.CreatePanel("")
+	progress.SetColorAndBorder(0xFF35B998, 0, 0, 4dip)
+	track.AddView(progress, 0, 0, track.Width * 0.86, track.Height)
+	Return summaryPanel
+End Sub
+
+Private Sub settingsPage_SwitchChange(ItemId As String, Checked As Boolean)
+	Log(ItemId & " changed to " & Checked)
+	Select ItemId
+		Case "medicine_reminders"
+			If Checked Then toast.Success("Medication reminders enabled") Else toast.Info("Medication reminders paused")
+		Case "appointment_alerts"
+			If Checked Then toast.Success("Appointment alerts enabled") Else toast.Info("Appointment alerts paused")
+		Case "weekly_summary"
+			If Checked Then toast.Success("Weekly summary enabled") Else toast.Info("Weekly summary turned off")
+	End Select
+End Sub
+
+Private Sub settingsPage_StepperChange(ItemId As String, Value As Int)
+	Log(ItemId & " changed to " & Value)
+	toast.Config("Reminder timing updated")
+End Sub
+
+Private Sub settingsPage_ItemClick(ItemId As String)
+	Log("Wellness setting selected: " & ItemId)
+End Sub
+
+Sub Activity_KeyPress (KeyCode As Int) As Boolean
+	If KeyCode = KeyCodes.KEYCODE_BACK Then
+		Activity.Finish
+		Return True
+	End If
+	Return False
+End Sub
+
+Sub Activity_Resume
+End Sub
+
+Sub Activity_Pause (UserClosed As Boolean)
+End Sub
+

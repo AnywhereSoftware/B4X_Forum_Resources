@@ -1,0 +1,418 @@
+﻿Build1=Default,b4a.uicharts
+File1=Layout.bal
+FileGroup1=Default Group
+Group=Default Group
+Library1=core
+Library2=ime
+Library3=xui
+Library4=elevateui
+ManifestCode='This code will be applied to the manifest file during compilation.~\n~'You do not need to modify it in most cases.~\n~'See this link for for more information: https://www.b4x.com/forum/showthread.php?p=78136~\n~AddManifestText(~\n~<uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36"/>~\n~<supports-screens android:largeScreens="true" ~\n~    android:normalScreens="true" ~\n~    android:smallScreens="true" ~\n~    android:anyDensity="true"/>)~\n~SetApplicationAttribute(android:icon, "@drawable/icon")~\n~SetApplicationAttribute(android:label, "$LABEL$")~\n~CreateResourceFromFile(Macro, Themes.LightTheme)~\n~'End of default text.~\n~
+Module1=Starter
+NumberOfFiles=1
+NumberOfLibraries=4
+NumberOfModules=1
+Version=14.2
+@EndOfDesignText@
+#Region  Project Attributes 
+	#ApplicationLabel: UICharts
+	#VersionCode: 1
+	#VersionName: 
+	' SupportedOrientations possible values: unspecified, landscape or portrait.
+	#SupportedOrientations: unspecified
+	#EdgeToEdgeOldDevices: True
+	#R8Optimizer: true
+#End Region
+
+#Region  Activity Attributes 
+	#FullScreen: true
+	#IncludeTitle: false
+#End Region
+
+Sub Process_Globals
+	Private xui As XUI
+End Sub
+
+Sub Globals
+	Private ime As IME
+	Private root As B4XView
+	Private chartScroll As ScrollView
+	Private scrollPanel As B4XView
+	Private statusLabel As Label
+
+	Private barChart As UIBarChart
+	Private bubbleChart As UIBubbleChart
+	Private candleChart As UICandlestickChart
+	Private divergingChart As UIDivergingBarChart
+	Private donutChart As UIDonutChart
+	Private horizontalChart As UIHorizontalBarChart
+	Private lineChart As UILineChart
+	Private multiBarChart As UIMultiBarChart
+	Private multiLineChart As UIMultiLineChart
+	Private pieChart As UIPieChart
+	Private radarChart As UIRadarChart
+	Private stackedBarChart As UIStackedBarChart
+End Sub
+
+Sub Activity_Create(FirstTime As Boolean)
+	ime.Initialize("ime")
+	root = xui.CreatePanel("")
+	Dim Content As Rect = ime.GetContentRect
+	Activity.AddView(root, Content.Left, Content.Top, Content.Width, Content.Height)
+	ime.UpdatePercentageReference(root.Width, root.Height)
+	root.Color = 0xFFF2F5FC
+
+	Dim title As Label
+	title.Initialize("")
+	title.Text = "ElevateUI Chart Gallery"
+	title.TextColor = 0xFF17243A
+	title.TextSize = 22
+	title.Gravity = Gravity.CENTER_VERTICAL
+	root.AddView(title, 14dip, 7dip, root.Width - 28dip, 32dip)
+
+	Dim description As Label
+	description.Initialize("")
+	description.Text = "Explore all 12 ElevateUI chart types"
+	description.TextColor = 0xFF586A83
+	description.TextSize = 14
+	description.Gravity = Gravity.CENTER_VERTICAL
+	root.AddView(description, 14dip, 39dip, root.Width - 28dip, 25dip)
+
+	statusLabel.Initialize("")
+	statusLabel.Text = "Scroll down to explore the charts"
+	statusLabel.TextColor = 0xFF566987
+	statusLabel.TextSize = 12
+	statusLabel.Gravity = Gravity.CENTER_VERTICAL
+	root.AddView(statusLabel, 14dip, 66dip, root.Width - 28dip, 22dip)
+
+	Dim contentHeight As Int = 12 * 320dip + 12dip
+	chartScroll.Initialize(contentHeight)
+	root.AddView(chartScroll, 10dip, 96dip, root.Width - 20dip, root.Height - 106dip)
+	chartScroll.Panel.Color = root.Color
+	scrollPanel = chartScroll.Panel
+
+	CreateAllCharts
+End Sub
+
+Private Sub AddChartHeading(Text As String, Index As Int)
+	Dim heading As Label
+	heading.Initialize("")
+	heading.Text = Text
+	heading.TextColor = 0xFF243653
+	heading.TextSize = 14
+	heading.Gravity = Gravity.CENTER_VERTICAL
+	scrollPanel.AddView(heading, 10dip, 8dip + Index * 320dip, root.Width - 40dip, 24dip)
+End Sub
+
+Private Sub ChartTop(Index As Int) As Int
+	Return 36dip + Index * 320dip
+End Sub
+
+Private Sub ChartLeft As Int
+	Return 6dip
+End Sub
+
+Private Sub ChartWidth As Int
+	Return root.Width - 32dip
+End Sub
+
+Private Sub ChartHeight As Int
+	Return 260dip
+End Sub
+
+Private Sub CreateAllCharts
+	' 01: vertical columns with an optional target line.
+	AddChartHeading("01  |  UIBarChart - Revenue and target", 0)
+	barChart.Initialize(Me, "Revenue")
+	barChart.AddToParent(scrollPanel, ChartLeft(), ChartTop(0), ChartWidth(), ChartHeight())
+	barChart.setData((Array As Object("Jan", "Feb", "Mar", "Apr")), _
+		(Array As Object(30, 48, 37, 65)))
+	barChart.setTextTitle("Monthly revenue")
+	barChart.setShowGrid(True)
+	barChart.setGradient(True)
+	barChart.setColors((Array As Object(0xFF8B5CF6, 0xFF06B6D4, 0xFFFF7A59, 0xFF22C55E)))
+	barChart.setBarSeriesName("Revenue")
+	barChart.setLineSeries((Array As Object(24, 33, 45, 51)), "Target", 0xFFEC4899)
+	barChart.setShowLineValues(True)
+	LogChartReady("UIBarChart")
+
+	' 05: bubble size, position and color are separate data lists.
+	AddChartHeading("05  |  UIBubbleChart - Customer segments", 4)
+	bubbleChart.Initialize(Me, "Segments")
+	bubbleChart.AddToParent(scrollPanel, ChartLeft(), ChartTop(4), ChartWidth(), ChartHeight())
+	bubbleChart.setTextTitle("Customer value and frequency")
+	bubbleChart.setAnimation(True, 900)
+	Dim bubbleDataOK As Boolean = bubbleChart.SetData( _
+		(Array As Object("A", "B", "C", "D")), _
+		(Array As Object(12, 30, 48, 65)), _
+		(Array As Object(45, 20, 65, 32)), _
+		(Array As Object(8, 15, 22, 12)), _
+		(Array As Object(0xFF8B5CF6, 0xFF06B6D4, 0xFFFFA62B, 0xFF10B981)))
+	If bubbleDataOK = False Then Log("Invalid UIBubbleChart data")
+	LogChartReady("UIBubbleChart")
+
+	' 06: open, high, low and close values must form valid OHLC ranges.
+	AddChartHeading("06  |  UICandlestickChart - Weekly prices", 5)
+	candleChart.Initialize(Me, "Prices")
+	candleChart.AddToParent(scrollPanel, ChartLeft(), ChartTop(5), ChartWidth(), ChartHeight())
+	candleChart.setTextTitle("Weekly price range")
+	candleChart.setShowGrid(True)
+	candleChart.setAnimation(True, 800)
+	Dim candleDataOK As Boolean = candleChart.SetData( _
+		(Array As Object("Mon", "Tue", "Wed", "Thu")), _
+		(Array As Object(30, 34, 32, 37)), _
+		(Array As Object(36, 36, 39, 43)), _
+		(Array As Object(28, 30, 31, 35)), _
+		(Array As Object(33, 32, 36, 40)))
+	If candleDataOK = False Then Log("Invalid OHLC data")
+	LogChartReady("UICandlestickChart")
+
+	' 07: positive and negative values share a zero baseline.
+	AddChartHeading("07  |  UIDivergingBarChart - Plan variance", 6)
+	divergingChart.Initialize(Me, "Differences")
+	divergingChart.AddToParent(scrollPanel, ChartLeft(), ChartTop(6), ChartWidth(), ChartHeight())
+	divergingChart.setTextTitle("Variance from plan")
+	divergingChart.setSuffix("%")
+	divergingChart.setMaximum(40)
+	divergingChart.setAnimation(True, 800)
+	Dim divergingDataOK As Boolean = divergingChart.SetData( _
+		(Array As Object("Sales", "Costs", "Margin")), _
+		(Array As Object(25, -18, 12)), _
+		(Array As Object(0xFF22C55E, 0xFFEF4444, 0xFF06B6D4)))
+	If divergingDataOK = False Then Log("Invalid variance chart data")
+	LogChartReady("UIDivergingBarChart")
+
+	' 02: a centered percentage turns the doughnut into a circular progress example.
+	AddChartHeading("02  |  UIDonutChart - Circular completion", 1)
+	donutChart.Initialize(Me, "Budget")
+	donutChart.AddToParent(scrollPanel, ChartLeft(), ChartTop(1), ChartWidth(), ChartHeight())
+	donutChart.setTitleText("Project completion")
+	donutChart.setIsHalfDonut(False)
+	donutChart.setGapAngle(5)
+	donutChart.setInnerRadiusFactor(0.62)
+	donutChart.setIconCenter("72%", 0xFF243653, xui.CreateDefaultFont(22), 22)
+	donutChart.setSubTextCenter("complete", 0xFF64748B, xui.CreateDefaultFont(12))
+	donutChart.SetData( _
+	    (Array As Object(72, 28)), _
+		(Array As Object("Complete", "Remaining")), _
+		(Array As Object(0xFF8B5CF6, 0xFFE2E8F0)))
+	LogChartReady("UIDonutChart")
+
+	' 03: horizontal progress bars normalized to a 100 percent maximum.
+	AddChartHeading("03  |  UIHorizontalBarChart - Team goal progress", 2)
+	horizontalChart.Initialize(Me, "Progress")
+	horizontalChart.AddToParent(scrollPanel, ChartLeft(), ChartTop(2), ChartWidth(), ChartHeight())
+	horizontalChart.setTextTitle("Goal completion")
+	horizontalChart.setAnimation(True, 850)
+	Dim horizontalDataOK As Boolean = horizontalChart.SetDataAsPercent( _
+		(Array As Object("Team A", "Team B", "Team C")), _
+		(Array As Object(70, 95, 50)), _
+		(Array As Object(0xFF8B5CF6, 0xFF06B6D4, 0xFF10B981)), _
+		100, "", "%")
+	If horizontalDataOK = False Then Log("Invalid percentage chart data")
+	LogChartReady("UIHorizontalBarChart")
+
+	' 08: a curved line with a filled area and visible grid.
+	AddChartHeading("08  |  UILineChart - Weekly visits", 7)
+	lineChart.Initialize(Me, "Trend")
+	lineChart.AddToParent(scrollPanel, ChartLeft(), ChartTop(7), ChartWidth(), ChartHeight())
+	lineChart.setTextTitle("Weekly visits")
+	lineChart.setData((Array As Object("Mon", "Tue", "Wed", "Thu")), _
+		(Array As Object(12, 20, 18, 29)))
+	lineChart.setColorLine(0xFF8B5CF6)
+	lineChart.setCurves(True)
+	lineChart.setShowFill(True)
+	lineChart.setShowGrid(True)
+	lineChart.setGridInterval(10)
+	LogChartReady("UILineChart")
+
+	' 09: two bar series grouped for side-by-side comparison.
+	AddChartHeading("09  |  UIMultiBarChart - Regional sales", 8)
+	multiBarChart.Initialize(Me, "Teams")
+	multiBarChart.AddToParent(scrollPanel, ChartLeft(), ChartTop(8), ChartWidth(), ChartHeight())
+	Dim barSeries As List
+	barSeries.Initialize
+	Dim northSeries As List
+	northSeries.Initialize
+	northSeries.Add(15)
+	northSeries.Add(25)
+	northSeries.Add(30)
+	barSeries.Add(northSeries)
+	Dim southSeries As List
+	southSeries.Initialize
+	southSeries.Add(20)
+	southSeries.Add(18)
+	southSeries.Add(35)
+	barSeries.Add(southSeries)
+	Dim quarterLabels As List
+	quarterLabels.Initialize
+	quarterLabels.Add("Q1")
+	quarterLabels.Add("Q2")
+	quarterLabels.Add("Q3")
+	Dim teamLegend As List
+	teamLegend.Initialize
+	teamLegend.Add("North")
+	teamLegend.Add("South")
+	Dim teamColors As List
+	teamColors.Initialize
+	teamColors.Add(0xFF8B5CF6)
+	teamColors.Add(0xFF06B6D4)
+	multiBarChart.setData(quarterLabels, barSeries)
+	multiBarChart.setLegend(teamLegend)
+	multiBarChart.setColors(teamColors)
+	multiBarChart.setShowGrid(True)
+	multiBarChart.setSeriesSpacing(5dip)
+	LogChartReady("UIMultiBarChart")
+
+	' 10: two line series compare web and Android traffic.
+	AddChartHeading("10  |  UIMultiLineChart - Platform traffic", 9)
+	multiLineChart.Initialize(Me, "Traffic")
+	multiLineChart.AddToParent(scrollPanel, ChartLeft(), ChartTop(9), ChartWidth(), ChartHeight())
+	Dim lineSeries As List
+	lineSeries.Initialize
+	Dim webSeries As List
+	webSeries.Initialize
+	webSeries.Add(20)
+	webSeries.Add(28)
+	webSeries.Add(40)
+	webSeries.Add(45)
+	lineSeries.Add(webSeries)
+	Dim androidSeries As List
+	androidSeries.Initialize
+	androidSeries.Add(12)
+	androidSeries.Add(22)
+	androidSeries.Add(19)
+	androidSeries.Add(31)
+	lineSeries.Add(androidSeries)
+	Dim weekdayLabels As List
+	weekdayLabels.Initialize
+	weekdayLabels.Add("Mon")
+	weekdayLabels.Add("Tue")
+	weekdayLabels.Add("Wed")
+	weekdayLabels.Add("Thu")
+	Dim platformLegend As List
+	platformLegend.Initialize
+	platformLegend.Add("Web")
+	platformLegend.Add("Android")
+	Dim platformColors As List
+	platformColors.Initialize
+	platformColors.Add(0xFF8B5CF6)
+	platformColors.Add(0xFF06B6D4)
+	multiLineChart.setData(weekdayLabels, lineSeries)
+	multiLineChart.setLegend(platformLegend)
+	multiLineChart.setColors(platformColors)
+	multiLineChart.setShowFill(False)
+	multiLineChart.setShowGrid(True)
+	LogChartReady("UIMultiLineChart")
+
+	' 11: pie chart takes labels first, then values, then colors.
+	AddChartHeading("11  |  UIPieChart - Contact sources", 10)
+	pieChart.Initialize(Me, "Share")
+	pieChart.AddToParent(scrollPanel, ChartLeft(), ChartTop(10), ChartWidth(), ChartHeight())
+	pieChart.setTextTitle("Contact sources")
+	pieChart.setAnimation(True, 700)
+	Dim pieDataOK As Boolean = pieChart.SetData( _
+		(Array As Object("Web", "App", "Store")), _
+		(Array As Object(54, 30, 16)), _
+		(Array As Object(0xFF8B5CF6, 0xFF06B6D4, 0xFF10B981)))
+	If pieDataOK = False Then Log("Invalid pie chart data")
+	LogChartReady("UIPieChart")
+
+	' 04: radar series must contain one value for each axis.
+	AddChartHeading("04  |  UIRadarChart - Team skills", 3)
+	radarChart.Initialize(Me, "Skills")
+	radarChart.AddToParent(scrollPanel, ChartLeft(), ChartTop(3), ChartWidth(), 280dip)
+	radarChart.SetAxes((Array As Object("Quality", "Speed", "Focus", "Design")))
+	radarChart.setMaximum(100)
+	radarChart.setAnimation(True, 850)
+	radarChart.setShowValues(False)
+	radarChart.SetTheme(0xFF35445C, 0xFFD8E0EA, Colors.White)
+	radarChart.AddSeries("Current", (Array As Object(85, 70, 90, 65)), 0xFF8B5CF6, 0x558B5CF6)
+	radarChart.AddSeries("Target", (Array As Object(90, 80, 95, 78)), 0xFF06B6D4, 0x5506B6D4)
+	LogChartReady("UIRadarChart")
+
+	' 12: stacked series show the composition of quarterly results.
+	AddChartHeading("12  |  UIStackedBarChart - Quarterly mix", 11)
+	stackedBarChart.Initialize(Me, "Composition")
+	stackedBarChart.AddToParent(scrollPanel, ChartLeft(), ChartTop(11), ChartWidth(), ChartHeight())
+	Dim stackedSeries As List
+	stackedSeries.Initialize
+	Dim productASeries As List
+	productASeries.Initialize
+	productASeries.Add(12)
+	productASeries.Add(18)
+	productASeries.Add(20)
+	stackedSeries.Add(productASeries)
+	Dim productBSeries As List
+	productBSeries.Initialize
+	productBSeries.Add(6)
+	productBSeries.Add(10)
+	productBSeries.Add(15)
+	stackedSeries.Add(productBSeries)
+	Dim stackedLabels As List
+	stackedLabels.Initialize
+	stackedLabels.Add("Q1")
+	stackedLabels.Add("Q2")
+	stackedLabels.Add("Q3")
+	Dim productLegend As List
+	productLegend.Initialize
+	productLegend.Add("Product A")
+	productLegend.Add("Product B")
+	Dim productColors As List
+	productColors.Initialize
+	productColors.Add(0xFF8B5CF6)
+	productColors.Add(0xFF06B6D4)
+	stackedBarChart.setData(stackedLabels, stackedSeries)
+	stackedBarChart.setLegend(productLegend)
+	stackedBarChart.setColorsList(productColors)
+	stackedBarChart.setBarThicknessFactor(0.7)
+	stackedBarChart.setGradient(True)
+	LogChartReady("UIStackedBarChart")
+
+End Sub
+
+Private Sub LogChartReady(ChartName As String)
+	Log("Chart ready: " & ChartName)
+End Sub
+
+Private Sub Revenue_Click
+	SetStatus("Revenue chart selected.")
+End Sub
+
+Private Sub Budget_MouseClicked
+	SetStatus("Circular completion chart selected.")
+End Sub
+
+Private Sub Teams_MouseClicked
+	SetStatus("Regional sales chart selected.")
+End Sub
+
+Private Sub Traffic_MouseClicked
+	SetStatus("Platform traffic chart selected.")
+End Sub
+
+Private Sub Skills_VertexClick(SeriesName As String, Index As Int)
+	SetStatus(SeriesName & " selected axis " & Index)
+End Sub
+
+Private Sub Composition_MouseClicked
+	SetStatus("Quarterly mix chart selected.")
+End Sub
+
+Private Sub SetStatus(Message As String)
+	statusLabel.Text = Message
+	Log(Message)
+End Sub
+
+Sub Activity_Resume
+
+End Sub
+
+Sub Activity_Pause (UserClosed As Boolean)
+
+End Sub
+
+#if AAB
+
+#R8Optimizer: True
+
+#End If

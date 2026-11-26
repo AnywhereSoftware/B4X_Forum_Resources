@@ -1,5 +1,5 @@
 ###  [XUI] AS DynamicToast - Animated and stackable toast notifications by Alexander Stolte
-### 11/12/2026
+### 11/16/2026
 [B4X Forum - B4X - Libraries](https://www.b4x.com/android/forum/threads/172541/)
 
 This view makes it easy to add animated toast notifications to your app. It handles stacking, positioning and automatic dismissal with just a few lines of code.  
@@ -141,6 +141,10 @@ Author:** Alexander Stolte
 - **1.00**
 
 - Release
+
+- **1.01**
+
+- BugFix
 
   
 Have fun :)  

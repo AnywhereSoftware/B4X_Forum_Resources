@@ -1,5 +1,5 @@
 ### [B4XLIB] JTS wrapper + libraries for drawing geometry on B4Xcanvas and Bitmapcreator by knutf
-### 07/04/2026
+### 11/17/2026
 [B4X Forum - B4A - Libraries](https://www.b4x.com/android/forum/threads/171452/)
 
 I am happy to share two b4xlibs that makes key parts of JTS (Java Topology Suite) easily accessible in B4J and B4A.  
@@ -21,6 +21,7 @@ It depends on [jna-5.14.0.jar](https://repo1.maven.org/maven2/net/java/dev/jna/j
 ```
 
   
+[Edit]**It depends on jts-core-1.20.0.jar. The jar must be in your additional libraries folder.**  
   
 With this library you can:  
 

@@ -1,0 +1,146 @@
+﻿Build1=Default,b4a.uieditabletable
+File1=Layout.bal
+FileGroup1=Default Group
+Group=Default Group
+Library1=core
+Library2=ime
+Library3=xui
+Library4=elevateui
+ManifestCode='This code will be applied to the manifest file during compilation.~\n~'You do not need to modify it in most cases.~\n~'See this link for for more information: https://www.b4x.com/forum/showthread.php?p=78136~\n~AddManifestText(~\n~<uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36"/>~\n~<supports-screens android:largeScreens="true" ~\n~    android:normalScreens="true" ~\n~    android:smallScreens="true" ~\n~    android:anyDensity="true"/>)~\n~SetApplicationAttribute(android:icon, "@drawable/icon")~\n~SetApplicationAttribute(android:label, "$LABEL$")~\n~CreateResourceFromFile(Macro, Themes.LightTheme)~\n~'End of default text.~\n~
+Module1=Starter
+NumberOfFiles=1
+NumberOfLibraries=4
+NumberOfModules=1
+Version=14.2
+@EndOfDesignText@
+#Region  Project Attributes 
+	#ApplicationLabel: UIEditableTable
+	#VersionCode: 1
+	#VersionName: 
+	'SupportedOrientations possible values: unspecified, landscape or portrait.
+	#SupportedOrientations: unspecified
+	#EdgeToEdgeOldDevices: True
+    #R8Optimizer: true
+#End Region
+
+#Region  Activity Attributes 
+	#FullScreen: true
+	#IncludeTitle: false
+#End Region
+
+Sub Process_Globals
+	Private xui As XUI
+End Sub
+
+Sub Globals
+	Private ime As IME
+	Private root As B4XView
+	Private sampleEditableTable As UIEditableTable
+	Private menu As UIBtnFloating
+	Private columnNameDialog As UIImputDialog
+	Private Icon As UIIconFont
+	Private rowActionButton As UIButton
+	Private sampleImage As Bitmap
+End Sub
+
+Sub Activity_Create(FirstTime As Boolean)
+	ime.Initialize("ime")
+	root = xui.CreatePanel("")
+	Dim Content As Rect = ime.GetContentRect
+	Activity.AddView(root, Content.Left, Content.Top, Content.Width, Content.Height)
+	ime.UpdatePercentageReference(root.Width, root.Height)
+	root.Color = Colors.RGB(248, 250, 252)
+	Icon.Initialize
+
+	Dim title As Label
+	title.Initialize("")
+	title.Text = "UIEditableTable Demo"
+	title.TextColor = Colors.RGB(15, 23, 42)
+	title.TextSize = 22
+	title.Gravity = Gravity.CENTER_VERTICAL
+	root.AddView(title, 12dip, 8dip, root.Width - 24dip, 34dip)
+
+	Dim description As Label
+	description.Initialize("")
+	description.Text = "Edit cells, filter data, and use the floating menu to add rows or columns."
+	description.TextColor = Colors.RGB(71, 85, 105)
+	description.TextSize = 14
+	description.Gravity = Gravity.CENTER_VERTICAL
+	root.AddView(description, 12dip, 42dip, root.Width - 24dip, 32dip)
+
+	sampleEditableTable.Initialize(Me, "SampleTable")
+	sampleEditableTable.AddToParent(root, 10dip, 82dip, root.Width - 20dip, root.Height - 92dip)
+	sampleEditableTable.Language = "en"
+	sampleEditableTable.SetTheme("Transparent")
+	sampleEditableTable.AddColumns(Array As String("Code", "Description", "Quantity", "Price"))
+	sampleEditableTable.AddRow(Array As String("A-101", "Network cable", "12", "36.39"))
+	sampleEditableTable.AddRow(Array As String("A-102", "USB adapter", "4", "18.50"))
+	sampleEditableTable.AddColumn("Status")
+'	sampleEditableTable.SetValue(4, 0, "In stock")
+	sampleEditableTable.SetValue(4, 1, "Low stock")
+	sampleEditableTable.AddEmptyRows(40)
+	sampleEditableTable.SetFilterEnabled(True)
+	
+	sampleImage = LoadBitmap(File.DirAssets, "star@512px.png")
+	sampleEditableTable.SetHeaderImage(1, sampleImage, 20dip, 20dip)
+	sampleEditableTable.SetCellImage(4, 0, sampleImage, 22dip, 22dip)
+
+	' Add an ElevateUI button inside the Status cell.
+	Dim actionCell As B4XView = sampleEditableTable.GetCellContentPanel(4, 0)
+	rowActionButton.Initialize(Me, "RowAction")
+	rowActionButton.AddToParent(actionCell, 50dip, 3dip, 90dip, 24dip, 2, 12, "Open", Colors.DarkGray, 0xFF168F86, 0xFF168F86, "TOP_BOTTOM", 5)
+
+	' Floating menu actions for adding rows and columns.
+	menu.Initialize(Me, "menu")
+	menu.AddToParent(root, root.Width - 70dip, root.Height - 82dip, 56dip, 56dip, 0xFF35B998)
+	menu.InitializeMenu(False, root)
+	menu.additemIcon("Add row", Colors.White, 14, Chr(0xE145), xui.CreateMaterialIcons(20), Colors.White, 0xFF35B998)
+	menu.additemIcon("Add column", Colors.White, 14, Chr(0xE8EC), xui.CreateMaterialIcons(20), Colors.White, 0xFF3478C8)
+End Sub
+
+Private Sub RowAction_Click
+	Log("Status cell action selected")
+End Sub
+
+Private Sub menu_ItemClicked (item As String, index As Int)
+	Select index
+		Case 0
+			sampleEditableTable.AddEmptyRow
+		Case 1
+			columnNameDialog.Initialize(root, Me, "NewColumn")
+			columnNameDialog.setTitle("Add column")
+			columnNameDialog.setlogo2(Chr(0xf4ec), xui.Color_RGB(150, 200, 229), Icon.IconMaterialFont)
+			columnNameDialog.Description = "Choose a name for the new table column."
+			columnNameDialog.setHintText("Enter a column name")
+			columnNameDialog.setSubmitText("Add")
+			columnNameDialog.setCancelText("Cancel")
+			columnNameDialog.show
+	End Select
+End Sub
+
+Private Sub NewColumn_Submit(Text As String)
+	Dim columnName As String = Text.Trim
+	If columnName <> "" Then
+		sampleEditableTable.AddColumn(columnName)
+	End If
+End Sub
+
+Private Sub SampleTable_CellClick(Col As Int, Row As Int)
+	Log("Selected cell " & Col & ", " & Row & ": " & sampleEditableTable.GetValue(Col, Row))
+End Sub
+
+Private Sub SampleTable_ThemeChanged(ThemeName As String)
+	Log("Active table theme: " & ThemeName)
+End Sub
+
+Private Sub SampleTable_FilterChanged(ActiveFilters As Int)
+	Log("Active filters: " & ActiveFilters)
+End Sub
+
+Sub Activity_Resume
+
+End Sub
+
+Sub Activity_Pause (UserClosed As Boolean)
+
+End Sub

@@ -1,0 +1,106 @@
+﻿Build1=Default,b4a.example
+File1=Layout.bal
+FileGroup1=Default Group
+Group=Default Group
+Library1=core
+Library2=ime
+Library3=xui
+Library4=elevateui
+ManifestCode='This code will be applied to the manifest file during compilation.~\n~'You do not need to modify it in most cases.~\n~'See this link for for more information: https://www.b4x.com/forum/showthread.php?p=78136~\n~AddManifestText(~\n~<uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36"/>~\n~<supports-screens android:largeScreens="true" ~\n~    android:normalScreens="true" ~\n~    android:smallScreens="true" ~\n~    android:anyDensity="true"/>)~\n~SetApplicationAttribute(android:icon, "@drawable/icon")~\n~SetApplicationAttribute(android:label, "$LABEL$")~\n~CreateResourceFromFile(Macro, Themes.LightTheme)~\n~'End of default text.~\n~
+Module1=Starter
+NumberOfFiles=1
+NumberOfLibraries=4
+NumberOfModules=1
+Version=14.2
+@EndOfDesignText@
+#Region  Project Attributes 
+	#ApplicationLabel: UITastyToast
+	#VersionCode: 1
+	#VersionName: 
+	'SupportedOrientations possible values: unspecified, landscape or portrait.
+	#SupportedOrientations: unspecified
+	#EdgeToEdgeOldDevices: True
+    #R8Optimizer: true
+#End Region
+
+#Region  Activity Attributes 
+	#FullScreen: False
+	#IncludeTitle: True
+#End Region
+
+Sub Process_Globals
+	Private xui As XUI
+End Sub
+
+Sub Globals
+	Private ime As IME
+	Private root As B4XView
+	Private Toast As UITastyToast
+End Sub
+
+Sub Activity_Create(FirstTime As Boolean)
+	ime.Initialize("ime")
+	root = xui.CreatePanel("")
+	Dim Content As Rect = ime.GetContentRect
+	Activity.AddView(root, Content.Left, Content.Top, Content.Width, Content.Height)
+	ime.UpdatePercentageReference(root.Width, root.Height)
+	root.Color = Colors.RGB(248, 250, 252)
+	Toast.Initialize
+	Toast.Duration = Toast.LENGTH_NORMAL
+	Toast.UseGradient = True
+
+	Dim title As Label
+	title.Initialize("")
+	title.Text = "UITastyToast Demo"
+	title.TextColor = Colors.RGB(15, 23, 42)
+	title.TextSize = 26
+	title.Gravity = Gravity.CENTER
+	root.AddView(title, 24dip, 24dip, root.Width - 48dip, 48dip)
+
+	Dim description As Label
+	description.Initialize("")
+	description.Text = "Tap a button to show a notification."
+	description.TextColor = Colors.RGB(71, 85, 105)
+	description.TextSize = 16
+	description.Gravity = Gravity.CENTER
+	root.AddView(description, 24dip, 76dip, root.Width - 48dip, 48dip)
+
+	AddToastButton("Success", "btnSuccess", 142dip, Colors.RGB(22, 163, 74))
+	AddToastButton("Warning", "btnWarning", 206dip, Colors.RGB(180, 83, 9))
+	AddToastButton("Information", "btnInfo", 270dip, Colors.RGB(37, 99, 235))
+	AddToastButton("Error", "btnError", 334dip, Colors.RGB(220, 38, 38))
+End Sub
+
+Private Sub AddToastButton(Caption As String, EventName As String, Top As Int, ButtonColor As Int)
+	Dim btn As Button
+	btn.Initialize(EventName)
+	btn.Text = Caption
+	btn.TextSize = 16
+	btn.TextColor = Colors.White
+	btn.Color = ButtonColor
+	root.AddView(btn, 24dip, Top, root.Width - 48dip, 52dip)
+End Sub
+
+Sub Activity_Resume
+
+End Sub
+
+Sub Activity_Pause (UserClosed As Boolean)
+
+End Sub
+
+Private Sub btnSuccess_Click
+	Toast.Success("Data saved successfully")
+End Sub
+
+Private Sub btnWarning_Click
+	Toast.Warning("Please check the data")
+End Sub
+
+Private Sub btnInfo_Click
+	Toast.Info("Information updated")
+End Sub
+
+Private Sub btnError_Click
+	Toast.Error("The operation could not be completed")
+End Sub

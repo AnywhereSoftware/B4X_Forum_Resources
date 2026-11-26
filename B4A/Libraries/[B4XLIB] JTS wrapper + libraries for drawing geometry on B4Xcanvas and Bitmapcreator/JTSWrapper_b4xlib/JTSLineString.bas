@@ -44,7 +44,19 @@ Public Sub GetPointN(n As Int) As JTSPoint
     raw = mJavaGeom.RunMethod("getPointN", Array(n))
     Dim pt As JTSPoint
     pt.Initialize(raw)
-    Return pt
+	Return pt
+End Sub
+
+
+'Returns all vertices as a flat array of world coordinates: x0, y0, x1, y1, ...
+'The array length is 2 * number of vertices. For a closed ring the first
+'vertex is repeated as the last one, exactly as JTS stores it.
+'Much faster than calling GetPointN in a loop, because the vertices are read
+'in a single call instead of three reflective calls per vertex.
+'Returns: array of Double with alternating x and y values.
+Public Sub GetXYArray As Double()
+	Dim jo As JavaObject = Me
+	Return jo.RunMethod("lineStringToXY", Array(mJavaGeom))
 End Sub
 
 'Returns True if the start point and end point are identical (forms a closed ring).
@@ -61,5 +73,21 @@ End Sub
 Public Sub AsGeometry As JTSGeometry
     Dim g As JTSGeometry
     g.Initialize(mJavaGeom)
-    Return g
+	Return g
 End Sub
+
+
+#If JAVA
+// Copies the x/y ordinates of a LineString (or LinearRing) into a flat array.
+// One reflective call from B4X replaces three calls per vertex.
+public double[] lineStringToXY(org.locationtech.jts.geom.LineString ls) {
+	org.locationtech.jts.geom.CoordinateSequence seq = ls.getCoordinateSequence();
+	int n = seq.size();
+	double[] xy = new double[n * 2];
+	for (int i = 0; i < n; i++) {
+		xy[2 * i] = seq.getX(i);
+		xy[2 * i + 1] = seq.getY(i);
+	}
+	return xy;
+}
+#End If

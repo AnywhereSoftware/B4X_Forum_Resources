@@ -9,30 +9,46 @@ Sub Class_Globals
 		Variants As List)
 	Type BLVariant (Scale As Float, Width As Int, Height As Int)
 	Type BLProperty (PropType As Byte, Value As Object)
-	Type BLView (DesignerType As String, DisplayType As String, JavaType As String, Name As String, Parent As String, EventName As String, Visible As Boolean, Children As List, _
-		VariantValues As List, ExtraProperties As Map)
 	Type BLVariantValues (X1 As Int, X2 As Int, Y1 As Int, Y2 As Int, HAnchor As Int, VAnchor As Int)
 	Public Const PROP_INT = 1, PROP_STRING = 2, PROP_MAP = 3, PROP_ENDOFMAP = 4, PROP_BOOL = 5, PROP_COLOR = 6, _
 		PROP_FLOAT = 7, PROP_CACHED_STRING = 9, PROP_RECT32 = 11, PROP_NULL = 12 As Byte
 	Public Const ANCHOR_LEFT = 0, ANCHOR_RIGHT = 1, ANCHOR_BOTH = 2, ANCHOR_TOP = 0, ANCHOR_BOTTOM = 1 As Int
+	Public Const DEFAULT_COLOR As Int = 0xFFF0F8FF
 	Private byteConv As ByteConverter
 	Public Header As BLLayoutHeader
-	Public MainView As BLView
+	Private mMainView As BLView
 	Public ViewsMap As B4XOrderedMap
 	Private ReadingCache() As String
 	Private SCRIPT_BUFFER_SIZE = 100000, VIEWS_BUFFER_SIZE = 1000000 As Int
-	Private IgnoreKeysDuringDescribe As B4XSet
-	Private DefaultValuesIgnored As Map
+	Public IgnoreKeysDuringDescribe As B4XSet
+	Public DefaultValuesIgnored As Map
+	Private ser As B4XSerializator
 End Sub
 
 'Call ReadFromBinary to load a binary layout file.
 Public Sub Initialize As BLLayout
+	IgnoreKeysDuringDescribe = B4XCollections.CreateSet2(Array("hanchor", "vanchor", "height", "width", "left", "top", "csType", _
+		"shadow", "customType"))
+	DefaultValuesIgnored = CreateMap("enabled": True, "alpha": (1).As(Float), "visible": True, "borderWidth": (0).As(Float), _
+		"cornerRadius": (0).As(Float), "orientation": "INHERIT", "duration": 0, "bold": False, "italic": False)
+	ViewsMap.Initialize
 	Return Me
+End Sub
+
+'Returns a BLView from ViewsMap.
+Public Sub GetView(Name As String) As BLView
+	If Name.ToLowerCase = "root" Or Name.ToLowerCase = "main" Then Return mMainView
+	Return ViewsMap.Get(Name)
+End Sub
+
+'Utility method to duplicate object using B4XSerializator.
+Public Sub DuplicateObject(t As Object) As Object
+	Return ser.ConvertBytesToObject(ser.ConvertObjectToBytes(t))
 End Sub
 
 'Writes the layout to a binary layout file.
 Public Sub WriteToBinary(Dir As String, FileName As String)
-	Dim ToBil As Boolean = FileName.EndsWith(".bil")
+	Dim ToBil As Boolean = File.Combine(Dir, FileName).EndsWith(".bil")
 	Dim writer As RandomAccessFile
 	writer.Initialize2(Dir, FileName, False, True)
 	WriteLayoutHeader(writer)
@@ -46,33 +62,44 @@ End Sub
 Public Sub ReadFromBinary(Dir As String, FileName As String)
 	Dim reader As RandomAccessFile
 	reader.Initialize2(Dir, FileName, True, True)
+	ReadBinaryRaf(reader)
+	reader.Close
+End Sub
+
+Private Sub ReadBinaryRaf(reader As RandomAccessFile)
 	Header = ReadLayoutHeader(reader)
 	ReadingCache = LoadStringsCache(reader)
+	ViewsMap.Clear
 	Dim numberOfVariants As Int = reader.ReadInt(reader.CurrentPosition)
 	Header.Variants.Initialize
 	For i = 0 To numberOfVariants - 1
 		Header.Variants.Add(ReadVariantFromStream(reader))
 	Next
-	
 	Dim m As Map = ReadMap(reader)
-	ViewsMap.Initialize
-	MainView = ProcessRawMap(m)
+	mMainView = ProcessRawMap(m)
 	reader.ReadInt(reader.CurrentPosition) '0
 	Header.FontAwesome = reader.ReadSignedByte(reader.CurrentPosition) = 1
 	Header.MaterialIcons = reader.ReadSignedByte(reader.CurrentPosition) = 1
+End Sub
+
+'Reads a memory loaded binary layout.
+Public Sub ReadFromBinaryMemory(Data() As Byte)
+	Dim reader As RandomAccessFile
+	reader.Initialize3(Data, True)
+	ReadBinaryRaf(reader)
 	reader.Close
 End Sub
 
 Private Sub ProcessRawMap(m As Map) As BLView
 	Dim res As BLView
-	res.Initialize
+	res.Initialize(Me)
 	res.Name = GetAndRemove(m, "name")
 	ViewsMap.Put(res.Name, res)
 	res.DesignerType = GetAndRemove(m, "csType")
 	res.DisplayType = GetAndRemove(m, "type")
 	res.JavaType = GetAndRemove(m, "javaType")
 	res.EventName = GetAndRemove(m, "eventName")
-	res.Parent = GetAndRemove(m, "parent")
+	res.Parent = ViewsMap.Get(GetAndRemove(m, "parent"))
 	res.Visible = GetAndRemove(m, "visible")
 	GetAndRemove(m, "javaType")
 	res.VariantValues.Initialize
@@ -99,6 +126,7 @@ Private Sub ProcessRawMap(m As Map) As BLView
 	Return res
 End Sub
 
+
 Private Sub ViewToRawMap (v As BLView) As Map
 	Dim m As Map = B4XCollections.MergeMaps(v.ExtraProperties, Null)
 	m.Put("name", CreateProperty(v.Name, PROP_CACHED_STRING))
@@ -106,7 +134,7 @@ Private Sub ViewToRawMap (v As BLView) As Map
 	m.Put("javaType", CreateProperty(v.JavaType, PROP_CACHED_STRING))
 	m.Put("type", CreateProperty(v.DisplayType, PROP_CACHED_STRING))
 	m.Put("eventName", CreateProperty(v.EventName, PROP_CACHED_STRING))
-	m.Put("parent", CreateProperty(v.Parent, PROP_CACHED_STRING))
+	m.Put("parent", CreateProperty(IIf(Initialized(v.Parent), v.Parent.Name, ""), PROP_CACHED_STRING))
 	m.Put("visible", CreateProperty(v.Visible, PROP_BOOL))
 	For i = 0 To Header.Variants.Size - 1
 		Dim vv As BLVariantValues = v.VariantValues.Get(i)
@@ -256,7 +284,7 @@ Private Sub WriteAllLayout(raf As RandomAccessFile, ToBil As Boolean)
 	For Each v As BLVariant In Header.Variants
 		WriteVariant(temp, v)
 	Next
-	WriteMap(temp, ViewToRawMap(MainView), WritingCache, ToBil)
+	WriteMap(temp, ViewToRawMap(mMainView), WritingCache, ToBil)
 	WriteString(temp, "")
 	temp.WriteByte(PROP_ENDOFMAP, temp.CurrentPosition)
 	WriteStringsCache(raf, WritingCache)
@@ -428,6 +456,8 @@ Public Sub CreateProperty (Value As Object, PropType As Int = -1) As BLProperty
 			PropType = PROP_NULL
 		Else If Value Is String Then
 			PropType = PROP_STRING
+		Else If Value Is Boolean Then
+			PropType = PROP_BOOL
 		Else If Value Is Int Then
 			PropType = PROP_INT
 		Else If Value Is Double Or Value Is Float Then
@@ -454,19 +484,10 @@ Public Sub CreateVariant (Scale As Float, Width As Int, Height As Int) As BLVari
 	Return t1
 End Sub
 
-'Returns a property value, not including the common properties that were extracted and assigned to BLView type fields.
-Public Sub GetExtra(v As BLView, Key As String, DefaultValue As Object = Null) As Object
-	Dim prop As BLProperty = v.ExtraProperties.Get(Key)
-	If prop = Null Then Return DefaultValue
-	Return IIf(prop.Value = Null, DefaultValue, prop.Value)
-End Sub
 
 'Returns a text representation of the layout. Useful for debugging or AI context. Not all properties are kept. Not to be used as a persistent storing format.
 Public Sub Describe As String
-	IgnoreKeysDuringDescribe = B4XCollections.CreateSet2(Array("hanchor", "vanchor", "height", "width", "left", "top", "csType", _
-		"shadow", "customType"))
-	DefaultValuesIgnored = CreateMap("enabled": True, "alpha": (1).As(Float), "visible": True, "borderWidth": (0).As(Float), _
-		"cornerRadius": (0).As(Float), "orientation": "INHERIT", "duration": 0, "bold": False, "italic": False)
+
 	Dim sb As StringBuilder
 	sb.Initialize
 	sb.Append("*** Variants ***").Append(CRLF)
@@ -478,73 +499,22 @@ Public Sub Describe As String
 		sb.Append("Variant script: ").Append(Header.DesignerScripts.Get(1 + i)).Append(CRLF)
 	Next
 	sb.Append(" *** Views ***").Append(CRLF)
-	DescribeView(sb, MainView, "")
+	mMainView.Describe(sb, "", True)
 	Return sb.ToString
 End Sub
 
-Private Sub DescribeView (sb As StringBuilder, v As BLView, indendation As String)
-	Dim TypeProp As String = GetExtra(v, "customType", "")
-	If TypeProp = "" Then TypeProp = v.JavaType
-	sb.Append(indendation).Append(v.Name).Append(" (").Append(TypeProp & ")").Append(CRLF)
-	indendation = indendation & TAB
-	sb.Append(indendation).Append("EventName: ").Append(v.EventName).Append(CRLF)
-	If v.Parent <> "" Then
-		For i = 0 To Header.Variants.Size - 1
-			sb.Append(indendation).Append("Variant ").Append(i).Append(": ")
-			DescribeVariantValues(sb, v.VariantValues.Get(i))
-			sb.Append(CRLF)
-		Next
-	End If
-	DescribePropsMap(sb, v.ExtraProperties, indendation)
-	If Initialized(v.Children) Then
-		sb.Append(indendation).Append("*** Children ***").Append(CRLF)
-		For Each c As BLView In v.Children
-			DescribeView(sb, c, indendation)
-		Next
-	End If
+'Gets or sets the main (root) view.
+Public Sub getMainView As BLView
+	Return mMainView
 End Sub
 
-Private Sub DescribePropsMap(sb As StringBuilder, m As Map, indendation As String)
-	For Each key As String In m.Keys
-		If IgnoreKeysDuringDescribe.Contains(key) Then Continue
-		Dim prop As BLProperty = m.Get(key)
-		If prop.PropType = PROP_NULL Then Continue
-		Dim value As Object = prop.Value
-		If value = Null Or value = "" Then Continue
-		If prop.PropType = PROP_MAP Then
-			sb.Append(indendation).Append(key).Append(": ")
-			sb.Append(CRLF)
-			DescribePropsMap(sb, value, indendation & TAB)
-		Else
-			Dim d As Object = DefaultValuesIgnored.Get(key)
-			If d <> Null And d = value Then Continue
-			sb.Append(indendation).Append(key).Append(": ")
-			If key = "fontAwesome" Or key = "materialIcons" Then
-				Dim b() As Byte = value.As(String).GetBytes
-				value = "0x" & byteConv.HexFromBytes(b) & " (UTF-8)"
-			End If
-			sb.Append(value).Append(CRLF)
-		End If
-	Next
+Public Sub setMainView(m As BLView)
+	If Initialized(mMainView) Then ThrowException("Cannot replace main view. Create new BLLayout.")
+	m.Layout = Me
+	If m.Children.Size <> 0 Then ThrowException("MainView expected to be empty")
+	ViewsMap.Put(m.Name, m)
+	mMainView = m
 End Sub
 
-Private Sub DescribeVariantValues(sb As StringBuilder, vv As BLVariantValues)
-	sb.Append("HAnchor: ")
-	Select vv.HAnchor
-		Case ANCHOR_LEFT
-			sb.Append("LEFT - left=").Append(vv.X1).Append(", width=").Append(vv.X2)
-		Case ANCHOR_RIGHT
-			sb.Append("RIGHT - right=").Append(vv.X1).Append(", width=").Append(vv.X2)
-		Case ANCHOR_BOTH
-			sb.Append("BOTH - left=").Append(vv.X1).Append(", right=").Append(vv.X2)
-	End Select
-	sb.Append(" | VAnchor: ")
-	Select vv.VAnchor
-		Case ANCHOR_TOP
-			sb.Append("TOP - top=").Append(vv.Y1).Append(", height=").Append(vv.Y2)
-		Case ANCHOR_BOTTOM
-			sb.Append("BOTTOM - bottom=").Append(vv.Y1).Append(", height=").Append(vv.Y2)
-		Case ANCHOR_BOTH
-			sb.Append("BOTH - top=").Append(vv.Y1).Append(", bottom=").Append(vv.Y2)
-	End Select
-End Sub
+
+

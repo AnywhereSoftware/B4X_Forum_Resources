@@ -189,9 +189,7 @@ Public Sub Build
 
 	If ShowClose And Data.GetDefault("dismissible",True) And Data.Get("type") <> "loading" Then
 		Dim xlbl_Close As B4XView = CreateLabel("xlbl_Close")
-		xlbl_Close.Text = Chr(0x00D7)
-		xlbl_Close.TextSize = 18
-		xlbl_Close.SetTextAlignment("CENTER","CENTER")
+		xlbl_Close.Text = ""
 		xlbl_Close.SetColorAndBorder(0x10FFFFFF,0,0,11dip)
 		Right = Right - 22dip
 		xpnl_Body.AddView(xlbl_Close,Right,0,22dip,22dip)
@@ -199,9 +197,10 @@ Public Sub Build
 		Dim Icons As Map = m_DynamicToast.Icons
 
 		If Icons.ContainsKey("close") Then
-			xlbl_Close.Text = ""
 			Dim CloseIcon As Object = m_DynamicToast.ResolveContent(Icons.Get("close"))
 			AddIcon(CloseIcon,Right + 4dip,4dip,14dip,14dip)
+		Else
+			AddIcon(DefaultCloseIcon,Right + 4dip,4dip,14dip,14dip)
 		End If
 
 		Right = Right - Gap
@@ -425,6 +424,24 @@ Private Sub AddIcon(Icon As Object,Left As Float,Top As Float,Width As Float,Hei
 
 	xpnl_Body.AddView(xView,Left,Top,Width,Height)
 	PassThrough(xView)
+
+End Sub
+
+Private Sub DefaultCloseIcon As B4XBitmap
+
+	'Draw the X independently of font metrics so it stays centered in compact toasts.
+	'The label behind the image retains the close button's click and touch handling.
+	Dim xpnl_Icon As B4XView = xui.CreatePanel("")
+	xpnl_Icon.SetLayoutAnimated(0,0,0,14dip,14dip)
+	Dim xCanvas_Icon As B4XCanvas
+	xCanvas_Icon.Initialize(xpnl_Icon)
+	xCanvas_Icon.DrawLine(3dip,3dip,11dip,11dip,0xFFF5F5F7,1.5dip)
+	xCanvas_Icon.DrawLine(11dip,3dip,3dip,11dip,0xFFF5F5F7,1.5dip)
+	xCanvas_Icon.Invalidate
+
+	Dim Bitmap As B4XBitmap = xCanvas_Icon.CreateBitmap
+	xCanvas_Icon.Release
+	Return Bitmap
 
 End Sub
 

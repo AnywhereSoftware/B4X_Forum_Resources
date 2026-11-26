@@ -1,5 +1,5 @@
 ### SithasoMPACharts - a MPAndroidChart 4+ Wrap by Mashiane
-### 10/12/2026
+### 11/21/2026
 [B4X Forum - B4A - Libraries](https://www.b4x.com/android/forum/threads/172242/)
 
 Hi coders…  
@@ -11,6 +11,7 @@ I needed a charting framework for the [B4XDaisyUIKit](https://www.b4x.com/androi
 Fortunately the latest version of MPAndroidCharts is now standing at 4.0.1 which is currently maintained. With the help of AI, I have wrapped it up for use in B4A. We have more than 90 chart examples in the APK, the images below demonstrate charts we have also managed to create using Themes.  
   
 As it takes time and resources to create and maintain these libraries, this is [DonationWare](https://paypal.me/anelembanga).  
+We talk about chart creation in this eBook [here](https://www.b4x.com/android/forum/threads/sithasompacharts-native-android-charts-for-b4a-developers-ebook.172637/)  
   
 ![](https://www.b4x.com/android/forum/attachments/173997)  
   

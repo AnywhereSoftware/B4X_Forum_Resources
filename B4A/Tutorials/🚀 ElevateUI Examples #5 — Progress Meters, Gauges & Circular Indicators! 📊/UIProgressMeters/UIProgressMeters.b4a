@@ -1,0 +1,295 @@
+﻿Build1=Default,b4a.uiprogressmeters
+File1=Layout.bal
+FileGroup1=Default Group
+Group=Default Group
+Library1=core
+Library2=ime
+Library3=xui
+Library4=elevateui
+ManifestCode='This code will be applied to the manifest file during compilation.~\n~'You do not need to modify it in most cases.~\n~'See this link for for more information: https://www.b4x.com/forum/showthread.php?p=78136~\n~AddManifestText(~\n~<uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36"/>~\n~<supports-screens android:largeScreens="true" ~\n~    android:normalScreens="true" ~\n~    android:smallScreens="true" ~\n~    android:anyDensity="true"/>)~\n~SetApplicationAttribute(android:icon, "@drawable/icon")~\n~SetApplicationAttribute(android:label, "$LABEL$")~\n~CreateResourceFromFile(Macro, Themes.LightTheme)~\n~'End of default text.~\n~
+Module1=Starter
+NumberOfFiles=1
+NumberOfLibraries=4
+NumberOfModules=1
+Version=14.2
+@EndOfDesignText@
+#Region  Project Attributes 
+	#ApplicationLabel: UIProgressMeters
+	#VersionCode: 1
+	#VersionName: 
+	' SupportedOrientations possible values: unspecified, landscape or portrait.
+	#SupportedOrientations: unspecified
+	#EdgeToEdgeOldDevices: True
+	#R8Optimizer: true
+#End Region
+
+#Region  Activity Attributes 
+	#FullScreen: true
+	#IncludeTitle: false
+#End Region
+
+Sub Process_Globals
+	Private xui As XUI
+End Sub
+
+Sub Globals
+	Private ime As IME
+	Private root As B4XView
+	Private meterScroll As UIScrollView
+	Private scrollPanel As B4XView
+	Private statusLabel As Label
+
+	Private gauge As UIGauge
+	Private gaugeProgress As UIGaugeProgress
+	Private circularProgress As UICircularProgress
+	Private circularProgressBar As UICircularProgressBar
+	Private programmingProgress As UIPanelProgressBar
+	Private designProgress As UIPanelProgressBar
+	Private communicationProgress As UIPanelProgressBar
+	Private problemSolvingProgress As UIPanelProgressBar
+	Private speedButton As UIButton
+	Private healthButton As UIButton
+	Private downloadButton As UIButton
+	Private batteryButton As UIButton
+	Private randomSkillsButton As UIButton
+	Private iconfont As UIIconFont
+End Sub
+
+Sub Activity_Create(FirstTime As Boolean)
+	ime.Initialize("ime")
+	iconfont.Initialize
+	root = xui.CreatePanel("")
+	Dim Content As Rect = ime.GetContentRect
+	Activity.AddView(root, Content.Left, Content.Top, Content.Width, Content.Height)
+	ime.UpdatePercentageReference(root.Width, root.Height)
+	root.Color = 0xFFF2F5FC
+
+	Dim title As Label
+	title.Initialize("")
+	title.Text = "ElevateUI Progress Meters"
+	title.TextColor = 0xFF17243A
+	title.TextSize = 22
+	title.Gravity = Gravity.CENTER_VERTICAL
+	root.AddView(title, 14dip, 7dip, root.Width - 28dip, 32dip)
+
+	Dim description As Label
+	description.Initialize("")
+	description.Text = "Sections 13-17: meters and four skill bars"
+	description.TextColor = 0xFF586A83
+	description.TextSize = 14
+	description.Gravity = Gravity.CENTER_VERTICAL
+	root.AddView(description, 14dip, 39dip, root.Width - 28dip, 25dip)
+
+	statusLabel.Initialize("")
+	statusLabel.Text = "Scroll down to explore each control"
+	statusLabel.TextColor = 0xFF566987
+	statusLabel.TextSize = 12
+	statusLabel.Gravity = Gravity.CENTER_VERTICAL
+	root.AddView(statusLabel, 14dip, 66dip, root.Width - 28dip, 22dip)
+
+	meterScroll.Initialize
+	meterScroll.AddToParent(root, 10dip, 96dip, root.Width - 20dip, root.Height - 106dip)
+	meterScroll.Color = root.Color
+	scrollPanel = meterScroll.Panel
+
+	CreateAllMeters
+	meterScroll.RefreshContentSize
+End Sub
+
+Private Sub AddSectionHeading(Text As String, Index As Int)
+	Dim heading As Label
+	heading.Initialize("")
+	heading.Text = Text
+	heading.TextColor = 0xFF243653
+	heading.TextSize = 14
+	heading.Gravity = Gravity.CENTER_VERTICAL
+	scrollPanel.AddView(heading, 10dip, 8dip + Index * 320dip, root.Width - 40dip, 24dip)
+End Sub
+
+Private Sub ItemTop(Index As Int) As Int
+	Return 36dip + Index * 320dip
+End Sub
+
+Private Sub MeterSize As Int
+	Return 180dip
+End Sub
+
+Private Sub MeterLeft As Int
+	Return Max(0, (root.Width - 20dip - MeterSize) / 2)
+End Sub
+
+Private Sub RandomButtonLeft As Int
+	Return Max(0, (root.Width - 20dip - 190dip) / 2)
+End Sub
+
+Private Sub RandomSkillsButtonLeft As Int
+	Return Max(0, (root.Width - 20dip - 210dip) / 2)
+End Sub
+
+Private Sub SkillBarWidth As Int
+	Return Min(root.Width - 40dip, 360dip)
+End Sub
+
+Private Sub SkillBarLeft As Int
+	Return Max(0, (root.Width - 20dip - SkillBarWidth) / 2)
+End Sub
+
+Private Sub CreateAllMeters
+	' 13: a full-circle gauge with a unit suffix and a two-color range.
+	AddSectionHeading("13  |  UIGauge - Speed meter", 0)
+	gauge.Initialize(Me, "Speed")
+	gauge.AddToParent(scrollPanel, MeterLeft(), ItemTop(0) + 40dip, MeterSize, MeterSize, _
+		"", " km/h", 0xFFFFFFFF, 0xFFE7ECF4, 0xFF243653, 16, True, 25dip)
+	gauge.SetMinAndMax(0, 120)
+	gauge.setCurrentValue(84)
+	speedButton.Initialize(Me, "RandomSpeed")
+	speedButton.AddToParent(scrollPanel, RandomButtonLeft(), ItemTop(0) + 224dip, 190dip, 44dip, _
+		1, 14, "Randomize", 0xFFFFFFFF, 0xFF8B5CF6, 0xFF06B6D4, "TL_BR", 10)
+	LogControlReady("UIGauge")
+
+	' 14: an animated semicircular gauge for a system score.
+	AddSectionHeading("14  |  UIGaugeProgress - System health", 1)
+	gaugeProgress.Initialize(Me, "Health")
+	gaugeProgress.AddToParent(scrollPanel, MeterLeft(), ItemTop(1) + 40dip, MeterSize, MeterSize, 0xFF06B6D4)
+	gaugeProgress.WidthStroke = 12dip
+	gaugeProgress.TitleFontSize = 22
+	gaugeProgress.setTitle("SYSTEM HEALTH")
+	gaugeProgress.setCurrentValue(76)
+	healthButton.Initialize(Me, "RandomHealth")
+	healthButton.AddToParent(scrollPanel, RandomButtonLeft(), ItemTop(1) + 224dip, 190dip, 44dip, _
+		1, 14, "Randomize", 0xFFFFFFFF, 0xFF06B6D4, 0xFF10B981, "TL_BR", 10)
+	LogControlReady("UIGaugeProgress")
+
+	' 15: a circular progress display with value, title and colored stroke.
+	AddSectionHeading("15  |  UICircularProgress - Download status", 2)
+	circularProgress.Initialize(Me, "Download")
+	circularProgress.AddToParent(scrollPanel, MeterLeft(), ItemTop(2) + 40dip, MeterSize, MeterSize)
+	circularProgress.setValue(68)
+	circularProgress.setColor(0xFF8B5CF6)
+	circularProgress.setWidthStroke(15dip)
+	circularProgress.setTitle("Download")
+	circularProgress.TitleFont = xui.CreateDefaultBoldFont(20)
+	circularProgress.setTitleTextColor(0xFF566987)
+	downloadButton.Initialize(Me, "RandomDownload")
+	downloadButton.AddToParent(scrollPanel, RandomButtonLeft(), ItemTop(2) + 224dip, 190dip, 44dip, _
+		1, 14, "Randomize", 0xFFFFFFFF, 0xFF8B5CF6, 0xFFFF7A59, "TL_BR", 10)
+	LogControlReady("UICircularProgress")
+
+	' 16: a compact ring with a percentage in its center.
+	AddSectionHeading("16  |  UICircularProgressBar - Battery level", 3)
+	circularProgressBar.Initialize(Me, "Battery")
+	circularProgressBar.AddToParent(scrollPanel, MeterLeft(), ItemTop(3) + 40dip, MeterSize, MeterSize, _
+		0xFF10B981, 0xFFE2E8F0, 16dip, 25, 0xFF243653)
+	circularProgressBar.setValue(82)
+	circularProgressBar.setColorEmpty(0xFFE2E8F0)
+	batteryButton.Initialize(Me, "RandomBattery")
+	batteryButton.AddToParent(scrollPanel, RandomButtonLeft(), ItemTop(3) + 224dip, 190dip, 44dip, _
+		1, 14, "Randomize", 0xFFFFFFFF, 0xFF10B981, 0xFF06B6D4, "TL_BR", 10)
+	LogControlReady("UICircularProgressBar")
+
+	' 17: four skill scores controlled by one randomize button.
+	AddSectionHeading("17  |  UIPanelProgressBar - Skill levels", 4)
+	programmingProgress.Initialize(Me, "Programming")
+	programmingProgress.AddToParent(scrollPanel, SkillBarLeft(), ItemTop(4) + 4dip, SkillBarWidth, 75dip)
+	programmingProgress.setTitle("Programming")
+	programmingProgress.setIcon(Chr(0xf121),iconfont.IconFontAwesomeSolid)
+	programmingProgress.setProgress(86)
+	programmingProgress.setColor(0xFF8B5CF6)
+	programmingProgress.setTitleColor(0xFF243653)
+	programmingProgress.setShowPercentage(True)
+	programmingProgress.setCornerRadius(12dip)
+
+	designProgress.Initialize(Me, "Design")
+	designProgress.AddToParent(scrollPanel, SkillBarLeft(), ItemTop(4) + 90dip, SkillBarWidth, 75dip)
+	designProgress.setTitle("Design")
+	designProgress.setIcon(Chr(0xf5fd),iconfont.IconFontAwesomeSolid)
+	designProgress.setProgress(72)
+	designProgress.setColor(0xFF06B6D4)
+	designProgress.setTitleColor(0xFF243653)
+	designProgress.setShowPercentage(True)
+	designProgress.setCornerRadius(12dip)
+
+	communicationProgress.Initialize(Me, "Communication")
+	communicationProgress.AddToParent(scrollPanel, SkillBarLeft(), ItemTop(4) + 180dip, SkillBarWidth, 75dip)
+	communicationProgress.setTitle("Communication")
+	communicationProgress.setIcon(Chr(0xe064),iconfont.IconFontAwesomeSolid)
+	communicationProgress.setProgress(91)
+	communicationProgress.setColor(0xFFFF7A59)
+	communicationProgress.setTitleColor(0xFF243653)
+	communicationProgress.setShowPercentage(True)
+	communicationProgress.setCornerRadius(12dip)
+
+	problemSolvingProgress.Initialize(Me, "ProblemSolving")
+	problemSolvingProgress.AddToParent(scrollPanel, SkillBarLeft(), ItemTop(4) + 270dip, SkillBarWidth, 75dip)
+	problemSolvingProgress.setTitle("Problem Solving")
+	problemSolvingProgress.setIcon(Chr(0xf698),iconfont.IconFontAwesomeSolid)
+	problemSolvingProgress.setProgress(78)
+	problemSolvingProgress.setColor(0xFF10B981)
+	problemSolvingProgress.setTitleColor(0xFF243653)
+	problemSolvingProgress.setShowPercentage(True)
+	problemSolvingProgress.setCornerRadius(12dip)
+
+	randomSkillsButton.Initialize(Me, "RandomSkills")
+	randomSkillsButton.AddToParent(scrollPanel, RandomSkillsButtonLeft(), ItemTop(4) + 380dip, 210dip, 40dip, _
+		1, 13, "Randomize all skills", 0xFFFFFFFF, 0xFF8B5CF6, 0xFF06B6D4, "TL_BR", 9)
+	LogControlReady("UIPanelProgressBar")
+End Sub
+
+Private Sub RandomSpeed_Click
+	Dim value As Int = Rnd(0, 121)
+	gauge.setCurrentValue(value)
+	SetStatus("Speed: " & value & " km/h")
+End Sub
+
+Private Sub RandomHealth_Click
+	Dim value As Int = Rnd(0, 101)
+	gaugeProgress.setCurrentValue(value)
+	SetStatus("System health: " & value & "%")
+End Sub
+
+Private Sub RandomDownload_Click
+	Dim value As Int = Rnd(0, 101)
+	circularProgress.setValue(value)
+	SetStatus("Download: " & value & "%")
+End Sub
+
+Private Sub RandomBattery_Click
+	Dim value As Int = Rnd(0, 101)
+	circularProgressBar.setValue(value)
+	SetStatus("Battery: " & value & "%")
+End Sub
+
+Private Sub RandomSkills_Click
+	Dim programmingValue As Int = Rnd(0, 101)
+	Dim designValue As Int = Rnd(0, 101)
+	Dim communicationValue As Int = Rnd(0, 101)
+	Dim problemSolvingValue As Int = Rnd(0, 101)
+	programmingProgress.setProgress(programmingValue)
+	designProgress.setProgress(designValue)
+	communicationProgress.setProgress(communicationValue)
+	problemSolvingProgress.setProgress(problemSolvingValue)
+	SetStatus("All skill values randomized.")
+End Sub
+
+Private Sub LogControlReady(ChartName As String)
+	Log("Control ready: " & ChartName)
+End Sub
+
+Private Sub SetStatus(Message As String)
+	statusLabel.Text = Message
+	Log(Message)
+End Sub
+
+Sub Activity_Resume
+
+End Sub
+
+Sub Activity_Pause (UserClosed As Boolean)
+
+End Sub
+
+#if AAB
+
+#R8Optimizer: True
+
+#End If

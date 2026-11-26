@@ -21,7 +21,7 @@ Sub Class_Globals
 	Public mBase As B4XView 'ignore
 	Private xui As XUI 'ignore
 	Private cvs As B4XCanvas
-	Public xLBL As B4XView
+Public xLBL As B4XView
 	Public clr1, clr2, disabledColor As Int
 	Private pressed As Boolean
 	Public Tag As Object
