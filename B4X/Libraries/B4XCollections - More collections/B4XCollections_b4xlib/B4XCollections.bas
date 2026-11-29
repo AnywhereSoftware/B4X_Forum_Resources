@@ -107,7 +107,7 @@ Public Sub MergeLists (List1 As List, List2 As List) As List
 End Sub
 
 'Returns a new modifiable list. Items parameter can be null.
-Public Sub CreateList (Items As List) As List
+Public Sub CreateList (Items As List = Null) As List
 	Dim res As List
 	res.Initialize
 	If Initialized(Items) Then res.AddAll(Items)
@@ -126,6 +126,7 @@ Public Sub ShuffleList (Items As List)
 End Sub
 
 'Returns a new list with the items starting with StartIndex (inclusive) to EndIndex (exclusive).
+'Better to use List.SubList unless a modifiable list is needed.
 Public Sub SubList (Items As List, StartIndex As Int, EndIndex As Int) As List
 	Dim res As List
 	res.Initialize

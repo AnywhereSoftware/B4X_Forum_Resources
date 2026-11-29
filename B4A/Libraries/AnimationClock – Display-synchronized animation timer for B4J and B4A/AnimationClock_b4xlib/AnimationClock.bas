@@ -55,13 +55,15 @@ Public Sub Initialize(EventName As String, Module As Object)
 	#if b4j
 	joNative = Me
 	joNative.RunMethod("init", Null)
-	#else b4a
+	#Else If B4A
 	Choreo.InitializeStatic("android.view.Choreographer")
 	Choreo = Choreo.RunMethodJO("getInstance", Null)
     
-	' CreateEventFromUI ensures the callback runs on the UI thread.
-	' This makes it safe to update Views directly in the Tick handler.
-	FrameCallback = Choreo.CreateEventFromUI( _
+	' Choreographer.getInstance returns the Choreographer of the calling thread's looper.
+	' Initialize must therefore be called on the UI thread; the frame callback is then
+	' always invoked on the UI thread, so CreateEvent (synchronous) is safe here and
+	' avoids the message-queue delay and stale queued events of CreateEventFromUI.
+	FrameCallback = Choreo.CreateEvent( _
         "android.view.Choreographer.FrameCallback", _
         "Frame", _
         Null)
@@ -71,12 +73,14 @@ End Sub
 ' Starts the animation clock. The first Tick event is raised on the second frame
 ' so that ElapsedTime reflects a real inter-frame interval, not zero.
 Public Sub Start
+	' Already running: return, so a second callback chain is never started
+	If mRunning Then Return
 	mLastFrameTime = 0
 	mRunning = True
 	#if b4j
 	joNative.RunMethod("startTimer", Null)
 	#else if b4a
-	Choreo.RunMethod("postFrameCallback", Array(FrameCallback))
+	PostFrame
 	#end if
 End Sub
 
@@ -84,6 +88,10 @@ End Sub
 Public Sub Stop
 	#if b4j
 	joNative.RunMethod("stopTimer", Null)
+	#End If
+	#if b4a
+	' Remove the pending callback so no further Frame_Event is raised after Stop
+	Choreo.RunMethod("removeFrameCallback", Array(FrameCallback))
 	#End If
 	mRunning = False
 End Sub
@@ -102,13 +110,16 @@ private Sub Tick(FrameTimeNanos As Long) 'ignore
 	If mLastFrameTime = 0 Then
 		mLastFrameTime = FrameTimeNanos
 	Else
-		Dim dt As Long = (FrameTimeNanos-mLastFrameTime)/1000
-		CallSub2(mModule, mEventName & "_Tick",dt )
+		Dim dt As Long = (FrameTimeNanos - mLastFrameTime) / 1000
+		' Store before raising the event, so a Start inside the handler can reset it
 		mLastFrameTime = FrameTimeNanos
+		CallSub2(mModule, $"${mEventName}_Tick"$, dt)
 	End If
 End Sub
 #else if b4a
 ' Called by Android Choreographer on every display frame (B4A only).
+' Raised synchronously on the UI thread inside Choreographer.doFrame (CreateEvent),
+' so view changes made in the Tick handler are drawn in the same frame.
 ' MethodName - callback method name (unused, required by the interface).
 ' Args(0) - the current frame timestamp in nanoseconds (from Choreographer).
 ' Raises the user-visible Tick event with ElapsedTime in microseconds (ns / 1000),
@@ -120,17 +131,24 @@ Private Sub Frame_Event(MethodName As String, Args() As Object) As Object
 	If mLastFrameTime = 0 Then
 		mLastFrameTime = FrameTimeNanos
 	Else
-		Dim dt As Long = (FrameTimeNanos-mLastFrameTime)/1000
-		CallSub2(mModule, mEventName & "_Tick",dt )
+		Dim dt As Long = (FrameTimeNanos - mLastFrameTime) / 1000
+		' Store before raising the event, so a Start inside the handler can reset it
 		mLastFrameTime = FrameTimeNanos
+		CallSub2(mModule, $"${mEventName}_Tick"$, dt)
 	End If
     
 	' Keep the loop running by scheduling the next frame callback.
-	If mRunning Then
-		Choreo.RunMethod("postFrameCallback", Array(FrameCallback))
-	End If
+	If mRunning Then PostFrame
     
 	Return Null
+End Sub
+
+' Posts the frame callback for the next frame (B4A only).
+' Any callback already pending is removed first, so at most one callback chain
+' exists even if Stop and Start are called inside the Tick handler.
+Private Sub PostFrame
+	Choreo.RunMethod("removeFrameCallback", Array(FrameCallback))
+	Choreo.RunMethod("postFrameCallback", Array(FrameCallback))
 End Sub
 #end if
 
