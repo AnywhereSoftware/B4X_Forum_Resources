@@ -1,10 +1,11 @@
 ### SithasoMPACharts - a MPAndroidChart 4+ Wrap by Mashiane
-### 11/21/2026
+### 11/30/2026
 [B4X Forum - B4A - Libraries](https://www.b4x.com/android/forum/threads/172242/)
 
 Hi coders…  
   
 [Github Repo](https://github.com/Mashiane/SithasoMPACharts)  
+[SithasoMPAChart-Skills](https://www.b4x.com/android/forum/threads/sithasompacharts-skills-%E2%80%94-ai-coding-skill-for-sithasompacharts-in-b4a.172700/)  
   
 I needed a charting framework for the [B4XDaisyUIKit](https://www.b4x.com/android/forum/threads/b4x-b4a-b4xdaisyuikit-native-components-inspired-by-daisyui-tailwind.170352/) that can also be used with other android UI components easily. I found a beautiful charting framework here in the forum, [MPAndroidCharts](https://www.b4x.com/android/forum/threads/mpandroidcharts-various-type-of-graphs-charts-latest-library-v1-22-in-post-1.58017/) done by [USER=47104]@Johan Schoeman[/USER] back in 2015.  
   
@@ -124,4 +125,8 @@ Each theme provides 7 contextual examples (Revenue, Orders, Budget, Sessions, Sp
   
 #SharingTheGoodness  
   
-PS: See Gifs below of actual running code - all properties are setable including the animation speeds.
+PS: See Gifs below of actual running code - all properties are setable including the animation speeds.  
+  
+**Related Content**  
+  
+Link: <https://www.b4x.com/android/forum/threads/how-i-built-and-tested-ai-coding-skills-for-sithasompacharts.172692/>

@@ -1,8 +1,8 @@
 ﻿Build1=Default,b4a.uionboardingpage
-File1=Layout.bal
-File2=medical prescription-amico.png
-File3=medicine-amico.png
-File4=online doctor-amico.png
+File1=medical prescription-amico.png
+File2=medicine-amico.png
+File3=online doctor-amico.png
+File4=StyleGallery.bal
 FileGroup1=Default Group
 FileGroup2=Default Group
 FileGroup3=Default Group
@@ -45,6 +45,10 @@ Sub Globals
 	Private root As B4XView
 	Private styleScroll As UIScrollView
 	Private stylePanel As B4XView
+	Private pnlStyleContent As Panel
+	Private lblTitle As Label
+	Private lblDescription As Label
+	Private pnlStyleViewport As Panel
 	Private statusLabel As Label
 
 	Private style3D As UIButton
@@ -67,82 +71,43 @@ Sub Activity_Create(FirstTime As Boolean)
 	Activity.AddView(root, Content.Left, Content.Top, Content.Width, Content.Height)
 	ime.UpdatePercentageReference(root.Width, root.Height)
 	root.Color = 0xFFF4F5F1
+	root.LoadLayout("StyleGallery")
 
-	Dim title As Label
-	title.Initialize("")
-	title.Text = "OnBoardingPage Style Gallery"
-	title.TextColor = 0xFF17243A
-	title.TextSize = 22
-	title.Typeface = Typeface.DEFAULT_BOLD
-	title.Gravity = Gravity.CENTER_VERTICAL
-	root.AddView(title, 16dip, 7dip, root.Width - 32dip, 32dip)
-
-	Dim description As Label
-	description.Initialize("")
-	description.Text = "Preview all 9 layouts and 3 glass finishes"
-	description.TextColor = 0xFF586A83
-	description.TextSize = 14
-	description.Gravity = Gravity.CENTER_VERTICAL
-	root.AddView(description, 16dip, 39dip, root.Width - 32dip, 25dip)
-
-	statusLabel.Initialize("")
-	statusLabel.Text = "Choose a style. Every preview has 3 pages."
-	statusLabel.TextColor = 0xFF566987
-	statusLabel.TextSize = 12
-	statusLabel.Gravity = Gravity.CENTER_VERTICAL
-	root.AddView(statusLabel, 16dip, 67dip, root.Width - 32dip, 22dip)
-
+	' Keep the Designer-created style buttons and their static layout inside the scroll content.
+	pnlStyleContent.RemoveView
 	styleScroll.Initialize
-	styleScroll.AddToParent(Activity, 12dip, 98dip, root.Width - 24dip, root.Height - 108dip)
+	styleScroll.AddToParent(pnlStyleViewport, 0, 0, pnlStyleViewport.Width, pnlStyleViewport.Height)
 	styleScroll.Color = root.Color
 	stylePanel = styleScroll.Panel
-
-	style3D.Initialize(Me, "Style3D")
-	style3D.AddToParent(stylePanel, 14dip, 8dip, root.Width - 52dip, 52dip, 1, 14, _
-		"01  |  3D Card", 0xFFFFFFFF, 0xFF7C3AED, 0xFF2563EB, "TL_BR", 14)
-
-	styleFullImage.Initialize(Me, "StyleFullImage")
-	styleFullImage.AddToParent(stylePanel, 14dip, 70dip, root.Width - 52dip, 52dip, 1, 14, _
-		"02  |  Full Image", 0xFFFFFFFF, 0xFF0F172A, 0xFF475569, "TL_BR", 14)
-
-	glassLight.Initialize(Me, "GlassLight")
-	glassLight.AddToParent(stylePanel, 14dip, 132dip, root.Width - 52dip, 52dip, 1, 14, _
-		"03  |  Glassmorphism - Light", 0xFFFFFFFF, 0xFF0EA5E9, 0xFF6366F1, "TL_BR", 14)
-
-	glassDark.Initialize(Me, "GlassDark")
-	glassDark.AddToParent(stylePanel, 14dip, 194dip, root.Width - 52dip, 52dip, 1, 14, _
-		"04  |  Glassmorphism - Dark", 0xFFFFFFFF, 0xFF334155, 0xFF0F172A, "TL_BR", 14)
-
-	glassFrost.Initialize(Me, "GlassFrost")
-	glassFrost.AddToParent(stylePanel, 14dip, 256dip, root.Width - 52dip, 52dip, 1, 14, _
-		"05  |  Glassmorphism - Frost", 0xFFFFFFFF, 0xFF8B5CF6, 0xFF3B82F6, "TL_BR", 14)
-
-	styleSplitPastel.Initialize(Me, "StyleSplitPastel")
-	styleSplitPastel.AddToParent(stylePanel, 14dip, 318dip, root.Width - 52dip, 52dip, 1, 14, _
-		"06  |  Split Pastel", 0xFFFFFFFF, 0xFFFDA4AF, 0xFF818CF8, "TL_BR", 14)
-
-	styleDecorativeBlob.Initialize(Me, "StyleDecorativeBlob")
-	styleDecorativeBlob.AddToParent(stylePanel, 14dip, 380dip, root.Width - 52dip, 52dip, 1, 14, _
-		"07  |  Decorative Blob", 0xFFFFFFFF, 0xFFFFB86B, 0xFFFF6B6B, "TL_BR", 14)
-
-	styleWaveFit.Initialize(Me, "StyleWaveFit")
-	styleWaveFit.AddToParent(stylePanel, 14dip, 442dip, root.Width - 52dip, 52dip, 1, 14, _
-		"08  |  Wave Fit", 0xFFFFFFFF, 0xFF14B8A6, 0xFF3B82F6, "TL_BR", 14)
-
-	styleGradientBlob.Initialize(Me, "StyleGradientBlob")
-	styleGradientBlob.AddToParent(stylePanel, 14dip, 504dip, root.Width - 52dip, 52dip, 1, 14, _
-		"09  |  Gradient Blob", 0xFFFFFFFF, 0xFF6D28D9, 0xFFDB2777, "TL_BR", 14)
-
-	styleEditorial.Initialize(Me, "StyleEditorial")
-	styleEditorial.AddToParent(stylePanel, 14dip, 566dip, root.Width - 52dip, 52dip, 1, 14, _
-		"10  |  Editorial", 0xFF1D2942, 0xFFEAE6F7, 0xFFF8F7F4, "TL_BR", 14)
-
-	styleSpotlight.Initialize(Me, "StyleSpotlight")
-	styleSpotlight.AddToParent(stylePanel, 14dip, 628dip, root.Width - 52dip, 52dip, 1, 14, _
-		"11  |  Spotlight", 0xFFFFFFFF, 0xFF273964, 0xFF111B32, "TL_BR", 14)
+	stylePanel.AddView(pnlStyleContent, 0, 0, pnlStyleContent.Width, pnlStyleContent.Height)
+	ApplyStyleButtonGradients
 
 	styleScroll.setExtraBottomSpace(16dip)
 	styleScroll.RefreshContentSize
+End Sub
+
+Private Sub ApplyStyleButtonGradients
+	' Text, solid fallback color, style, radius, size and direction are set in StyleGallery.bal.
+	' Color lists remain runtime-only because UIButton Designer exposes a single BackgroundColor.
+	style3D.setBackgroundColors(ButtonColors(0xFF7C3AED, 0xFF2563EB))
+	styleFullImage.setBackgroundColors(ButtonColors(0xFF0F172A, 0xFF475569))
+	glassLight.setBackgroundColors(ButtonColors(0xFF0EA5E9, 0xFF6366F1))
+	glassDark.setBackgroundColors(ButtonColors(0xFF334155, 0xFF0F172A))
+	glassFrost.setBackgroundColors(ButtonColors(0xFF8B5CF6, 0xFF3B82F6))
+	styleSplitPastel.setBackgroundColors(ButtonColors(0xFFFDA4AF, 0xFF818CF8))
+	styleDecorativeBlob.setBackgroundColors(ButtonColors(0xFFFFB86B, 0xFFFF6B6B))
+	styleWaveFit.setBackgroundColors(ButtonColors(0xFF14B8A6, 0xFF3B82F6))
+	styleGradientBlob.setBackgroundColors(ButtonColors(0xFF6D28D9, 0xFFDB2777))
+	styleEditorial.setBackgroundColors(ButtonColors(0xFFEAE6F7, 0xFFF8F7F4))
+	styleSpotlight.setBackgroundColors(ButtonColors(0xFF273964, 0xFF111B32))
+End Sub
+
+Private Sub ButtonColors(FirstColor As Int, SecondColor As Int) As List
+	Dim Colors1 As List
+	Colors1.Initialize
+	Colors1.Add(FirstColor)
+	Colors1.Add(SecondColor)
+	Return Colors1
 End Sub
 
 Private Sub LaunchStyle(Style As Int, GlassPreset As String)
@@ -151,47 +116,47 @@ Private Sub LaunchStyle(Style As Int, GlassPreset As String)
 	StartActivity(PreviewOnboarding)
 End Sub
 
-Private Sub Style3D_Click
+Private Sub style3D_Click
 	LaunchStyle(1, "light")
 End Sub
 
-Private Sub StyleFullImage_Click
+Private Sub styleFullImage_Click
 	LaunchStyle(2, "light")
 End Sub
 
-Private Sub GlassLight_Click
+Private Sub glassLight_Click
 	LaunchStyle(3, "light")
 End Sub
 
-Private Sub GlassDark_Click
+Private Sub glassDark_Click
 	LaunchStyle(3, "dark")
 End Sub
 
-Private Sub GlassFrost_Click
+Private Sub glassFrost_Click
 	LaunchStyle(3, "frost")
 End Sub
 
-Private Sub StyleSplitPastel_Click
+Private Sub styleSplitPastel_Click
 	LaunchStyle(4, "light")
 End Sub
 
-Private Sub StyleDecorativeBlob_Click
+Private Sub styleDecorativeBlob_Click
 	LaunchStyle(5, "light")
 End Sub
 
-Private Sub StyleWaveFit_Click
+Private Sub styleWaveFit_Click
 	LaunchStyle(6, "light")
 End Sub
 
-Private Sub StyleGradientBlob_Click
+Private Sub styleGradientBlob_Click
 	LaunchStyle(7, "light")
 End Sub
 
-Private Sub StyleEditorial_Click
+Private Sub styleEditorial_Click
 	LaunchStyle(8, "light")
 End Sub
 
-Private Sub StyleSpotlight_Click
+Private Sub styleSpotlight_Click
 	LaunchStyle(9, "light")
 End Sub
 

@@ -1,0 +1,417 @@
+﻿Build1=Default,B4RDev
+Group=Default Group
+Library1=rcore
+Library2=reezstudio
+Library3=rlovyangfxex
+Library4=rrandomaccessfile
+NumberOfFiles=0
+NumberOfLibraries=4
+NumberOfModules=0
+Version=4.2
+@EndOfDesignText@
+'==============================================
+' Project:		CYDSolarInfo
+' Brief:		Multi-page Solar Telemetry & Settings Dashboard
+' Description:	Render a 3-page SolarInfo UI (Power Overview with dynamic threshold font colors, Battery Arc/Readout, and Brightness/Backlight Settings) on an ESP32 CYD using EEZ Studio (LVGL 9), rLovyanGFXEx, and rEEZStudio.
+' Author: 		Robert W.B. Linn (c) 2026 MIT — see LICENSE file.
+' Date: 		20261130
+' DependsOn:	rLovyanGFXEx, rEEZStudio (v0.40+)
+' Hardware:		ESP32-CYD-SUNTON, B4R 4.10 (64 bit), IDE ESP32 Dev Module, Arduino Board Manager ESP32 3.3.12.
+' Wiring:		No additional wiring
+'==============================================
+
+#Region Project Attributes
+	#AutoFlushLogs: True
+	#CheckArrayBounds: True
+	#StackBufferSize: 4096
+	#DefineExtra: #define ESP32_2432S028
+#End Region
+
+Sub Process_Globals
+	Private VERSION As String = "rEEZStudio Example CYDSolarInfo 20261130"
+	
+	Public Serial1 As Serial
+
+	Private eez As EEZStudio
+	Private lcd As LovyanGFXEx
+
+	Private tmrSim As Timer
+
+	' Page 1: Main
+	Private lnlP1Date, lnlP1Title, lnlP1Time, btnP1Next As ULong 'ignore
+	Private lblP1SolarVal, lblP1HouseVal, lblP1GridVal As ULong 'ignore
+	Private pnlP1Bat, lblP1BatPct, lblP1BatW  As ULong 'ignore
+	Private lblP1Status As ULong 'ignore
+	' Page 2: Battery
+	Private lnlP2Date, lnlP2Title, lnlP2Time, btnP2Prev, btnP2Next As ULong 'ignore
+	Private arcP2Bat, lblP2BatPct, lblP2BatW As ULong 'ignore
+	' Page 3: Settings
+	Private lnlP3Date, lnlP3Title, lnlP3Time, btnP3Prev, btnP3Next As ULong 'ignore
+	Private lblP3BriVal, sldP3Bri, lblP3BlVal, sldP3Bl As ULong 'ignore
+	Private SimStep As Int = 0
+
+	' Threshold & RGB color constants
+	Private Const THRESHOLD_SOLAR_LOW As Int = 10
+	Private Const THRESHOLD_GRID_ACTIVE As Int = 5
+	Private Const THRESHOLD_BAT_LOW As Int = 30
+	
+	' Data
+	Private PowerFromSolar As UInt
+	Private PowerToHouse As UInt
+	Private PowerToGrid As UInt
+	Private PowerFromGrid As UInt
+	Private PowerBattery As Int = 0
+	Private PowerFromBattery As UInt 'ignore
+	Private PowerToBattery As UInt 'ignore
+	Private PowerBatteryChargeState As UInt
+	Private PowerTimeStamp As UInt 'ignore
+	Private PowerDateStamp As ULong 'ignore
+
+	' Helper
+	Private bc As ByteConverter
+End Sub
+
+Private Sub AppStart
+	Serial1.Initialize(115200)
+	Log(CRLF, "[AppStart] ", VERSION)
+
+	' Init LCD
+	lcd.Initialize("LCD_TOUCHED")
+	lcd.DisplayRotation = 3
+	lcd.Brightness = 242 ' ~95%
+	
+	' Init EEZ
+	eez.Initialize("EEZ_Click", 320, 240)
+	AddLooper("LoopEEZ")
+	RunNative("MapObjects", Null)
+	
+	' Object settings
+	' Navigation buttons (Tags 1..5)
+	eez.RegisterClick(btnP1Next, 1)
+	eez.RegisterClick(btnP2Prev, 2)
+	eez.RegisterClick(btnP2Next, 3)
+	eez.RegisterClick(btnP3Prev, 4)
+	eez.RegisterClick(btnP3Next, 5)
+
+	' Settings sliders (Tags 30..31)
+	eez.RegisterValueChanged("EEZ_ValueChanged", sldP3Bri, 30)
+	eez.RegisterValueChanged("EEZ_ValueChanged", sldP3Bl, 31)
+	eez.SetSliderValue(sldP3Bri, 95, False)
+	eez.SetStyleRadius(sldP3Bri, 0)
+	eez.SetSliderValue(sldP3Bl, 50, False)
+	eez.SetStyleRadius(sldP3Bl, 0)
+	lcd.SetRGBLEDColorBrightness(255, 255, 255, 50)
+
+	' Simulated live solar telemetry timer (every 2 seconds)
+	tmrSim.Initialize("tmrSim_Tick", 2000)
+	tmrSim.Enabled = True
+	tmrSim_Tick
+
+	Log(CRLF, "[AppStart] Completed")
+End Sub
+
+' ---------------------------------------------------------
+' LOOPER & TOUCHEVENT
+' ---------------------------------------------------------
+Private Sub LoopEEZ
+	eez.Tick
+End Sub
+
+Private Sub LCD_TOUCHED(x As ULong, y As ULong)
+	eez.SetTouch(x, y)
+End Sub
+
+' ---------------------------------------------------------
+' EEZEVENTS
+' ---------------------------------------------------------
+
+Private Sub EEZ_Click(Tag As Int)
+	Select Tag
+		Case 1, 4: eez.LoadScreen(2) ' -> Battery
+		Case 2, 5: eez.LoadScreen(1) ' -> Main
+		Case 3: eez.LoadScreen(3)    ' -> Settings
+	End Select
+End Sub
+
+Private Sub EEZ_ValueChanged(Tag As Int, Value As Int)
+	Select Tag
+		Case 30
+			eez.SetLabelText(lblP3BriVal, NumberFormat(Value, 0, 0).GetBytes)
+			lcd.Brightness = Max(15, (Value * 255) / 100)
+		Case 31
+			lcd.SetRGBLEDColorBrightness(255, 255, 255, Value)
+			If Value = 0 Then
+				eez.SetLabelText(lblP3BlVal, "Off".GetBytes)
+			Else
+				eez.SetLabelText(lblP3BlVal, NumberFormat(Value, 0, 0).GetBytes)
+			End If
+	End Select
+End Sub
+
+' ---------------------------------------------------------
+' SIMULATION TIMER
+' ---------------------------------------------------------
+Private Sub tmrSim_Tick
+	SimStep = SimStep + 1
+
+	' Simulate telemetry
+	PowerFromSolar = 820 + (SimStep Mod 5) * 18
+	If (SimStep Mod 6) = 0 Then PowerFromSolar = 5
+	PowerToHouse = 185 + (SimStep Mod 3) * 12
+	Dim netGrid As Int = PowerFromSolar - PowerToHouse
+	If netGrid >= 0 Then
+		PowerToGrid = netGrid
+		PowerFromGrid = 0
+	Else
+		PowerToGrid = 0
+		PowerFromGrid = Abs(netGrid)
+	End If
+	PowerBatteryChargeState = Max(10, 100 - (SimStep Mod 10) * 10)
+	PowerBattery = (SimStep Mod 3) * 25
+
+	' Update Page 1 VALUE labels (units are separate static labels)
+	eez.SetLabelText(lblP1SolarVal, NumberFormat(PowerFromSolar, 0, 0).GetBytes)
+	If PowerFromSolar < THRESHOLD_SOLAR_LOW Then
+		eez.SetLabelColor(lblP1SolarVal, lcd.COLOR_RED)
+	Else
+		eez.SetLabelColor(lblP1SolarVal, lcd.COLOR_BLACK)
+	End If
+	eez.SetLabelText(lblP1HouseVal, NumberFormat(PowerToHouse, 0, 0).GetBytes)
+	If PowerToGrid > THRESHOLD_GRID_ACTIVE Then
+		eez.SetLabelText(lblP1GridVal, NumberFormat(PowerToGrid, 0, 0).GetBytes)
+		eez.SetLabelColor(lblP1GridVal, lcd.COLOR_DARKGREEN)
+	Else If PowerFromGrid > THRESHOLD_GRID_ACTIVE Then
+		eez.SetLabelText(lblP1GridVal, NumberFormat(PowerFromGrid, 0, 0).GetBytes)
+		eez.SetLabelColor(lblP1GridVal, lcd.COLOR_RED)
+	Else
+		eez.SetLabelText(lblP1GridVal, "0".GetBytes)
+		eez.SetLabelColor(lblP1GridVal, lcd.COLOR_BLACK)
+	End If
+
+	' Battery % & W
+	eez.SetLabelText(lblP1BatPct, NumberFormat(PowerBatteryChargeState, 0, 0).GetBytes)
+	eez.SetLabelText(lblP2BatPct, NumberFormat(PowerBatteryChargeState, 0, 0).GetBytes)
+	If PowerBatteryChargeState < THRESHOLD_BAT_LOW Then
+		eez.SetLabelColor(lblP1BatPct, lcd.COLOR_RED)
+		eez.SetStyleBorder(pnlP1Bat, 4, lcd.COLOR_RED)		
+		eez.SetLabelColor(lblP2BatPct, lcd.COLOR_RED)
+	Else
+		eez.SetLabelColor(lblP1BatPct, lcd.COLOR_BLACK)
+		eez.SetStyleBorder(pnlP1Bat, 4, lcd.COLOR_BLACK)
+		eez.SetLabelColor(lblP2BatPct, lcd.COLOR_BLACK)
+	End If
+	eez.SetLabelText(lblP1BatW, NumberFormat(PowerBattery, 0, 0).GetBytes)
+	eez.SetLabelText(lblP2BatW, NumberFormat(PowerBattery, 0, 0).GetBytes)
+	eez.SetArcValue(arcP2Bat, PowerBatteryChargeState)
+
+	' Status bar on Page 1 bottom-left
+	If PowerFromSolar < THRESHOLD_SOLAR_LOW Then
+		eez.SetLabelText(lblP1Status, "Low solar generation".GetBytes)
+	Else
+		eez.SetLabelText(lblP1Status, "System OK - Live simulation".GetBytes)
+	End If
+
+	PowerDateStamp = 20261130
+	PowerTimeStamp = 1200 + (SimStep Mod 60)
+	Dim dateBytes() As Byte = SetDateStamp(PowerDateStamp)
+	Dim timeBytes() As Byte = SetTimeStamp(PowerTimeStamp)
+	eez.SetLabelText(lnlP1Date, dateBytes)
+	eez.SetLabelText(lnlP2Date, dateBytes)
+	eez.SetLabelText(lnlP3Date, dateBytes)
+	eez.SetLabelText(lnlP1Time, timeBytes)
+	eez.SetLabelText(lnlP2Time, timeBytes)
+	eez.SetLabelText(lnlP3Time, timeBytes)
+End Sub
+
+' ---------------------------------------------------------
+' MAPOBJECTS
+' ---------------------------------------------------------
+#If C
+void MapObjects(B4R::Object* o) {
+	b4r_main::_lnlp1date = (ULong)objects.lnl_p1_date;
+	b4r_main::_lnlp1title = (ULong)objects.lnl_p1_title;
+	b4r_main::_lnlp1time = (ULong)objects.lnl_p1_time;
+	b4r_main::_btnp1next = (ULong)objects.btn_p1_next;
+	b4r_main::_lblp1solarval = (ULong)objects.lbl_p1_solar_val;
+	b4r_main::_lblp1houseval = (ULong)objects.lbl_p1_house_val;
+	b4r_main::_lblp1gridval = (ULong)objects.lbl_p1_grid_val;
+	b4r_main::_pnlp1bat = (ULong)objects.pnl_p1_bat;
+	b4r_main::_lblp1batpct = (ULong)objects.lbl_p1_bat_pct;
+	b4r_main::_lblp1batw   = (ULong)objects.lbl_p1_bat_w;
+	b4r_main::_lblp1status = (ULong)objects.lbl_p1_status;
+
+	b4r_main::_lnlp2date = (ULong)objects.lnl_p2_date;
+	b4r_main::_lnlp2title = (ULong)objects.lnl_p2_title;
+	b4r_main::_lnlp2time = (ULong)objects.lnl_p2_time;
+	b4r_main::_btnp2prev = (ULong)objects.btn_p2_prev;
+	b4r_main::_btnp2next = (ULong)objects.btn_p2_next;
+	b4r_main::_arcp2bat = (ULong)objects.arc_p2_bat;
+	b4r_main::_lblp2batpct = (ULong)objects.lbl_p2_bat_pct;
+	b4r_main::_lblp2batw   = (ULong)objects.lbl_p2_bat_w;
+
+	b4r_main::_lnlp3date = (ULong)objects.lnl_p3_date;
+	b4r_main::_lnlp3title = (ULong)objects.lnl_p3_title;
+	b4r_main::_lnlp3time = (ULong)objects.lnl_p3_time;
+	b4r_main::_btnp3prev = (ULong)objects.btn_p3_prev;
+	b4r_main::_btnp3next = (ULong)objects.btn_p3_next;
+	b4r_main::_lblp3brival = (ULong)objects.lbl_p3_bri_val;
+	b4r_main::_sldp3bri = (ULong)objects.sld_p3_bri;
+	b4r_main::_lblp3blval = (ULong)objects.lbl_p3_bl_val;
+	b4r_main::_sldp3bl = (ULong)objects.sld_p3_bl;
+}
+#End If
+
+' ---------------------------------------------------------
+' HELPER
+' ---------------------------------------------------------
+#Region Helper
+'Set timestamp from HHMM to HH:MM with leading 0.
+'The conversion is using bytearray setting.
+'Example<code>
+'lcd.DrawText(lcd.Width, 10, SetTimeStamp(PowerTimeStamp), lcd.TEXT_ALIGN_MIDDLE_RIGHT, 2, lcd.COLOR_BLACK, lcd.BackgroundColor)
+'</code>
+Public Sub SetTimeStamp(timestamp As UInt) As String
+	Dim result(5) As Byte
+	Dim resultstr As String = ""
+	Dim str As String
+
+	'If there is a timestamp, set result bytearray
+	If timestamp > 0 Then
+		If timestamp < 1000 Then
+			str = JoinStrings(Array As String("0", timestamp))
+		Else
+			str = timestamp
+		End If
+
+		'HHMM > HH:MM
+		Dim hh() As Byte = bc.SubString2(str, 0, 3)
+		Dim del() As Byte = ":".GetBytes
+		Dim mm() As Byte = bc.SubString2(str, 2, 5)
+
+		result(0) = hh(0)
+		result(1) = hh(1)
+		result(2) = del(0)
+		result(3) = mm(0)
+		result(4) = mm(1)
+
+		resultstr = bc.StringFromBytes(result)
+		'Log("[SetTimeStamp] resultstr=",resultstr)
+	End If
+
+	Return resultstr
+End Sub
+
+'Set datetimestamp from YYYYMMDDHHMM to DD.MM.YYYY HH:MM.
+'The date must have leading zeros.
+'The conversion is using bytearray setting.
+'20250410
+'Example<code>
+'lcd.DrawText(lcd.Width, 10, SetTimeStamp(PowerTimeStamp), lcd.TEXT_ALIGN_MIDDLE_RIGHT, 2, lcd.COLOR_BLACK, lcd.BackgroundColor)
+'</code>
+Public Sub SetDateStamp(datetimestamp As ULong) As String
+	Dim result(10) As Byte
+	Dim resultstr As String = ""
+	Dim str As String
+	Dim dot() As Byte = ".".GetBytes
+
+	'If there is a timestamp, set result bytearray
+	If datetimestamp > 0 And datetimestamp <= 2147483647 Then
+		' WORKAROUND: Convert ULong to Long and then to String to avoid error NumberFormat returning wrong value.
+		' Example: 20250531 is returned as 20250532.
+		Dim datetimestampl As Long = datetimestamp
+		str = datetimestampl
+		
+		'202504101602
+		'YYYYMMDD > DD.MM.YYYY
+		Dim year(4) As Byte = bc.SubString2(str, 0, 4)	'0123 = 4
+		Dim month(2) As Byte = bc.SubString2(str, 4, 6)	'45 = 6
+		Dim day(2) As Byte =  bc.SubString2(str, 6, 8)	'67 = 8
+
+		result(0) = day(0)
+		result(1) = day(1)
+		result(2) = dot(0)
+		result(3) = month(0)
+		result(4) = month(1)
+		result(5) = dot(0)
+		result(6) = year(0)
+		result(7) = year(1)
+		result(8) = year(2)
+		result(9) = year(3)
+
+		resultstr = bc.StringFromBytes(result)
+		'Log("[SetDateStamp] resultstr=",resultstr)
+	Else
+		resultstr = "ERROR"
+	End If
+
+	Return resultstr
+End Sub
+
+'Set datetimestamp from YYYYMMDDHHMM to DD.MM.YYYY HH:MM.
+'The date must have leading zeros.
+'The conversion is using bytearray setting.
+'202504101602
+'Example<code>
+'lcd.DrawText(lcd.Width, 10, SetTimeStamp(PowerTimeStamp), lcd.TEXT_ALIGN_MIDDLE_RIGHT, 2, lcd.COLOR_BLACK, lcd.BackgroundColor)
+'</code>
+Public Sub SetDateTimeStamp(datetimestamp As ULong) As String
+	Dim result(16) As Byte
+	Dim resultstr As String = ""
+	Dim str As String
+
+	Dim dot As String = "."
+	Dim space As String = " "
+	Dim semicolon As String = ":"
+
+	Log("[SetDateTimeStamp] datetimestamp=",datetimestamp)
+	
+	'If there is a timestamp, set result bytearray
+	If datetimestamp > 0 Then
+		str = datetimestamp
+		Log("[SetDateTimeStamp] str=",str)
+
+		'202504101602
+		'YYYYMMDD > DD.MM.YYYY
+		Dim year() As Byte = bc.SubString2(str, 0, 4)	'0123 = 4
+		Dim month() As Byte = bc.SubString2(str, 4, 6)	'45 = 6
+		Dim day() As Byte =  bc.SubString2(str, 6, 8)	'67 = 8
+
+		'HHMM > HH:MM
+		Dim hours() As Byte = bc.SubString2(str, 8, 10)	'89 = 10
+		Dim minutes() As Byte = bc.SubString2(str, 10, 12)	'1011 = 12
+
+		result(0) = day(0)
+		result(1) = day(1)
+		result(2) = dot
+		result(3) = month(0)
+		result(4) = month(1)
+		result(5) = dot
+		result(6) = year(0)
+		result(7) = year(1)
+		result(8) = year(2)
+		result(9) = year(3)
+		result(10) = space
+		result(11) = hours(0)
+		result(12) = hours(1)
+		result(13) = semicolon
+		result(14) = minutes(0)
+		result(15) = minutes(1)
+
+		resultstr = bc.StringFromBytes(result)
+		Log("[SetDateTimeStamp] resultstr=",resultstr)
+	End If
+
+	Return resultstr
+End Sub
+
+'Map byte range 0-255 to 0-100.
+Public Sub MapRange255To100(value As Int) As Int
+	Return MapRange(value, 0, 255, 0, 100)
+End Sub
+
+'Map byte range 0-100 to byte 0-255.
+Public Sub MapRange100To255(value As Int) As Int
+	Return MapRange(value, 0, 100, 0, 255)
+End Sub
+#End Region
+

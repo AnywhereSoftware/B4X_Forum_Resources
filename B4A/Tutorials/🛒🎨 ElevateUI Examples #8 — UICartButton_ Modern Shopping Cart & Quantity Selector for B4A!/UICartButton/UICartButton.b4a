@@ -1,0 +1,285 @@
+﻿Build1=Default,b4a.uicartbutton
+File1=CartDemo.bal
+File2=fa-sharp-solid-900.ttf
+File3=icons8_broom_480px.png
+File4=icons8_buying_480px.png
+File5=icons8_chat_480px.png
+File6=icons8_tick_box_480px.png
+FileGroup1=Default Group
+FileGroup2=Default Group
+FileGroup3=Default Group
+FileGroup4=Default Group
+FileGroup5=Default Group
+FileGroup6=Default Group
+Group=Default Group
+Library1=core
+Library2=ime
+Library3=xui
+Library4=elevateui
+ManifestCode='This code will be applied to the manifest file during compilation.~\n~'You do not need to modify it in most cases.~\n~'See this link for for more information: https://www.b4x.com/android/forum/showthread.php?p=78136~\n~AddManifestText(~\n~<uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36"/>~\n~<supports-screens android:largeScreens="true" ~\n~    android:normalScreens="true" ~\n~    android:smallScreens="true" ~\n~    android:anyDensity="true"/>~\n~)~\n~SetApplicationAttribute(android:icon, "@drawable/icon")~\n~SetApplicationAttribute(android:label, "$LABEL$")~\n~CreateResourceFromFile(Macro, Themes.LightTheme)~\n~'End of default text.~\n~
+Module1=Starter
+NumberOfFiles=6
+NumberOfLibraries=4
+NumberOfModules=1
+Version=14.2
+@EndOfDesignText@
+	#ApplicationLabel: UICartButton
+	#VersionCode: 1
+	#VersionName: 
+	#SupportedOrientations: unspecified
+	#EdgeToEdgeOldDevices: True
+	#R8Optimizer: true
+#End Region
+
+#Region  Activity Attributes 
+	#FullScreen: false
+	#IncludeTitle: false
+#End Region
+
+Sub Process_Globals
+	Private xui As XUI
+End Sub
+
+Sub Globals
+	Private ime As IME
+	Private root As B4XView
+	Private cartScroll As UIScrollView
+	Private toast As UITastyToast
+	Private UICartButton1 As UICartButton
+	Private UICartButton2 As UICartButton
+	Private UICartButton3 As UICartButton
+	Private UICartButton4 As UICartButton
+
+	' Views designed in CartDemo.bal.
+	Private lblEyebrow As Label
+	Private lblTitle As Label
+	Private lblSubtitle As Label
+	Private pnlScrollViewport As Panel
+	Private pnlContent As Panel
+	Private cardPhoto As Panel
+	Private lblPhotoType As Label
+	Private lblPhotoTitle As Label
+	Private lblPhotoSubtitle As Label
+	Private lblPhotoPrice As Label
+	Private imgBroom As ImageView
+	Private pnlPhotoCart As Panel
+	Private cardGradient As Panel
+	Private lblGradientType As Label
+	Private lblGradientTitle As Label
+	Private lblGradientSubtitle As Label
+	Private lblGradientNote As Label
+	Private imgBuying As ImageView
+	Private pnlGradientCart As Panel
+	Private cardBitmap As Panel
+	Private lblBitmapType As Label
+	Private lblBitmapTitle As Label
+	Private lblBitmapSubtitle As Label
+	Private imgChecked As ImageView
+	Private pnlBitmapCart As Panel
+	Private cardStock As Panel
+	Private lblStockType As Label
+	Private lblStockTitle As Label
+	Private lblStockSubtitle As Label
+	Private pnlStockCart As Panel
+	Private cardData As Panel
+	Private lblDataType As Label
+	Private imgChat As ImageView
+	Private lblEventStatus As Label
+	Private pnlReadCartButton As Panel
+	Private lblReadCartButton As Label
+	Private pnlResetCartButton As Panel
+	Private lblResetCartButton As Label
+	Private btnReadCart As UIButton
+	Private btnResetCart As UIButton
+End Sub
+
+Sub Activity_Create(FirstTime As Boolean)
+	ime.Initialize("ime")
+	Activity.Color = 0xFFF4F6FB
+	root = xui.CreatePanel("")
+	Dim Content As Rect = ime.GetContentRect
+	Activity.AddView(root, Content.Left, Content.Top, Content.Width, Content.Height)
+	ime.UpdatePercentageReference(root.Width, root.Height)
+	UtilsUI.SetStatusBarColor(root.Color)
+	UtilsUI.SetNavigationBarColor(root.Color)
+	root.LoadLayout("CartDemo")
+
+	' Keep the layout tree as the content host; UIScrollView wraps that host at runtime.
+	ConfigureResponsiveLayout
+	cartScroll.Initialize
+	cartScroll.setColor(root.Color)
+	cartScroll.AddToParent(pnlScrollViewport, 0, 0, pnlScrollViewport.Width, pnlScrollViewport.Height)
+	Dim contentView As B4XView = pnlContent
+	contentView.RemoveViewFromParent
+	cartScroll.AddView(contentView, 0, 0, pnlScrollViewport.Width, pnlContent.Height)
+	cartScroll.setExtraBottomSpace(24dip)
+
+	toast.Initialize
+	toast.UseGradient = True
+	toast.Duration = toast.LENGTH_SHORT
+	toast.CornerRadius = 16dip
+	InitializeCartExamples
+	InitializeActionButtons
+	' Refresh only after all sized content and runtime controls have been added.
+	cartScroll.RefreshContentSize
+	cartScroll.ScrollToTop
+End Sub
+
+Private Sub ConfigureResponsiveLayout
+	Dim card As B4XView = cardData
+	Dim readPanel As B4XView = pnlReadCartButton
+	Dim resetPanel As B4XView = pnlResetCartButton
+	If root.Width < 360dip Then
+		' Stack actions on narrow phones instead of shrinking their touch targets.
+		cardData.Height = 204dip
+		readPanel.SetLayoutAnimated(0, 16dip, 94dip, card.Width - 32dip, 44dip)
+		resetPanel.SetLayoutAnimated(0, 16dip, 146dip, card.Width - 32dip, 44dip)
+	Else
+		cardData.Height = 160dip
+		Dim buttonWidth As Int = (card.Width - 44dip) / 2
+		readPanel.SetLayoutAnimated(0, 16dip, 96dip, buttonWidth, 44dip)
+		resetPanel.SetLayoutAnimated(0, card.Width - 16dip - buttonWidth, 96dip, buttonWidth, 44dip)
+	End If
+	' The event card is the last item, so derive the scroll height from its final bounds.
+	pnlContent.Height = card.Top + card.Height + 16dip
+End Sub
+
+Private Sub InitializeActionButtons
+	' Designer labels make the placeholders legible in B4A Designer; runtime UIButton covers them.
+	lblReadCartButton.Visible = False
+	lblResetCartButton.Visible = False
+	btnReadCart.Initialize(Me, "btnReadCart")
+	btnReadCart.AddToParent(pnlReadCartButton, 0, 0, pnlReadCartButton.Width, pnlReadCartButton.Height, 1, 12, "Read values", Colors.White, GradientColors(0xFF6555C8, 0xFF377FE8), 12)
+	btnReadCart.setGradientDirection(btnReadCart.GRADIENT_LEFT_RIGHT)
+	btnResetCart.Initialize(Me, "btnResetCart")
+	btnResetCart.AddToParent(pnlResetCartButton, 0, 0, pnlResetCartButton.Width, pnlResetCartButton.Height, 1, 12, "Restore demo", 0xFF34405A, GradientColors(0xFFE9ECF4, 0xFFDDE3F0), 12)
+	btnResetCart.setGradientDirection(btnResetCart.GRADIENT_LEFT_RIGHT)
+End Sub
+
+Private Sub InitializeCartExamples
+	' Designer properties hold the numeric limits and labels of all four views.
+	' Keep runtime-only setup here: gradient stops/direction, assets, badge/control
+	' colors and options that the current Designer metadata does not expose.
+	UICartButton1.setBackgroundColors(GradientColors(0xFF6955D9, 0xFF377FE8))
+	UICartButton1.setGradientDirection("TL_BR")
+	UICartButton1.setBadgeBackgroundColor(0xFFFFB547)
+	UICartButton1.setBadgeTextColor(0xFF1D2B43)
+	UICartButton1.setControlColor(0xFFFFFFFF)
+	UICartButton1.setControlTextColor(0xFF34405A)
+	UICartButton1.setShowAnimation(True)
+	UICartButton1.setAnimationDuration(240)
+	UICartButton1.setCollapseAtMinimum(True)
+	UICartButton1.setImageSize(24dip)
+	UICartButton1.setImagePosition("Left")
+	UICartButton1.SetImage(File.DirAssets, "icons8_broom_480px.png")
+
+	UICartButton2.setBackgroundColors(GradientColors(0xFF087F8C, 0xFF16A085))
+	UICartButton2.setGradientDirection("LEFT_RIGHT")
+	UICartButton2.SetIcon(Chr(0xF07A), xui.CreateFont(Typeface.LoadFromAssets("fa-sharp-solid-900.ttf"), 18), 0xFFFFFFFF, "Left")
+	UICartButton2.setBadgeBackgroundColor(0xFF163F50)
+	UICartButton2.setBadgeTextColor(0xFFFFFFFF)
+	UICartButton2.setShowAnimation(False)
+
+
+	' This example keeps its bitmap setup in code; the Designer stores the host geometry.
+	UICartButton3.setBadgeBackgroundColor(0xFF26354D)
+	UICartButton3.setBadgeTextColor(0xFFFFFFFF)
+	UICartButton3.setImageSize(24dip)
+	UICartButton3.SetImageBitmap(LoadBitmap(File.DirAssets, "icons8_tick_box_480px.png"))
+
+	' Preserve the disabled demo state while retaining the visible stock limit.
+	UICartButton4.setEnabled(False)
+	UICartButton4.setShowAnimation(False)
+End Sub
+
+Private Sub GradientColors(FirstColor As Int, SecondColor As Int) As List
+	Dim Colors1 As List
+	Colors1.Initialize
+	Colors1.Add(FirstColor)
+	Colors1.Add(SecondColor)
+	Return Colors1
+End Sub
+
+Private Sub SetCartStatus(Message As String)
+	lblEventStatus.Text = Message
+	Log(Message)
+End Sub
+
+Private Sub UICartButton1_ValueChanged(Value As Int)
+	SetCartStatus("Eco cleaning kit quantity: " & Value)
+End Sub
+
+Private Sub UICartButton1_Increment(Value As Int)
+	SetCartStatus("Eco cleaning kit increased to " & Value)
+End Sub
+
+Private Sub UICartButton1_Decrement(Value As Int)
+	SetCartStatus("Eco cleaning kit decreased to " & Value)
+End Sub
+
+Private Sub UICartButton1_LimitReached(Value As Int)
+	SetCartStatus("Eco cleaning kit reached its limit: " & Value)
+	toast.Warning("Maximum quantity reached")
+End Sub
+
+Private Sub UICartButton1_StateChanged(Expanded As Boolean)
+	SetCartStatus("Eco cleaning cart expanded: " & Expanded)
+End Sub
+
+Private Sub UICartButton1_Click
+	SetCartStatus("Eco cleaning cart clicked. Current value: " & UICartButton1.Value)
+End Sub
+
+Private Sub UICartButton2_ValueChanged(Value As Int)
+	SetCartStatus("Fresh home bundle quantity: " & Value)
+End Sub
+
+Private Sub UICartButton2_LimitReached(Value As Int)
+	SetCartStatus("Fresh home bundle reached its limit: " & Value)
+	toast.Warning("Bundle limit reached")
+End Sub
+
+Private Sub UICartButton2_StateChanged(Expanded As Boolean)
+	SetCartStatus("Fresh home bundle expanded: " & Expanded)
+End Sub
+
+Private Sub btnReadCart_Click
+	Dim photoValue As Int = UICartButton1.Value
+	Dim bundleValue As Int = UICartButton2.Value
+	Dim stockValue As Int = UICartButton4.Value
+	Log("--- Current cart values ---")
+	Log("Eco cleaning kit: " & photoValue)
+	Log("Fresh home bundle: " & bundleValue)
+	Log("Checked supplies: " & UICartButton3.Value)
+	Log("Out-of-stock item: " & stockValue)
+	SetCartStatus("Cart quantities logged.")
+	toast.Info("Cart values written to the log")
+End Sub
+
+Private Sub btnResetCart_Click
+	UICartButton1.Value = 0
+	UICartButton2.Value = 0
+	UICartButton3.Value = 0
+	UICartButton4.Value = 0
+	SetCartStatus("Demo quantities restored.")
+	toast.Success("Demo restored")
+End Sub
+
+Private Sub UICartButton3_ValueChanged(Value As Int)
+	SetCartStatus("Vitamin C tablets quantity: " & Value)
+End Sub
+
+Private Sub UICartButton3_LimitReached(Value As Int)
+	SetCartStatus("Vitamin pack limit reached: " & Value)
+	toast.Warning("Vitamin pack limit reached")
+End Sub
+
+Sub Activity_Resume
+End Sub
+
+Sub Activity_Pause (UserClosed As Boolean)
+End Sub
+
+#if AAB
+#R8Optimizer: True
+#End If

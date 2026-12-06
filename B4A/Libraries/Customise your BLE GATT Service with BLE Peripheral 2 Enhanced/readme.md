@@ -1,5 +1,5 @@
 ### Customise your BLE GATT Service with BLE Peripheral 2 Enhanced by Peter Simpson
-### 02/11/2024
+### 11/30/2026
 [B4X Forum - B4A - Libraries](https://www.b4x.com/android/forum/threads/158056/)
 
 Hello All,  
@@ -79,14 +79,7 @@ Version:** 1.53
   
 **BLE GATT primary service with multiple custom characteristics, created using only 2 lines of code in B4A.  
   
-Highlighted the B4A custom BLE GATT primary service.  
-![](https://www.b4x.com/android/forum/attachments/149916)  
-  
-7 custom characteristics added to the BLE GATT primary service.   
-Highlighted the Read-Only characteristic value set using SetCharacteristicReadValues.**  
-![](https://www.b4x.com/android/forum/attachments/149915)  
-  
-**B4A GATT Service** scanned using BLE Scanner app.  
+B4A GATT Service** scanned using BLE Scanner app.  
   
 **Update: V1.50**  
 

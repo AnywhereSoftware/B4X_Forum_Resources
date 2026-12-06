@@ -13,9 +13,29 @@ namespace B4R
 			::Serial.println("Display Driver: ESP32_2432S028");
 			gfx = new (be) LGFX;
 			// Init the RGB LED (positioned on the back of the device)
+			this->redPin = 4;
+			this->greenPin = 16;
+			this->bluePin = 17;
 			pinMode(this->redPin, OUTPUT);              
 			pinMode(this->greenPin, OUTPUT);
 			pinMode(this->bluePin, OUTPUT);
+		#endif
+
+		#if defined(ESP32_320480_FREENOVE)
+			::Serial.println("Display Driver: ESP32_320480_FREENOVE");
+			gfx = new (be) LGFX;
+			// Init the RGB LED (positioned on the back of the device)
+			this->redPin = 22;
+			this->greenPin = 16;
+			this->bluePin = 17;
+			pinMode(this->redPin, OUTPUT);              
+			pinMode(this->greenPin, OUTPUT);
+			pinMode(this->bluePin, OUTPUT);
+		#endif
+
+		#if defined(M5STICKCPLUS2)
+			::Serial.println("Display Driver: M5STICKCPLUS2");
+			gfx = new (be) LGFX;
 		#endif
 
 		#if defined(ESP32_SSD1306)
@@ -32,7 +52,12 @@ namespace B4R
 			::Serial.println("Display Driver: ESP32_SH110x");
 			gfx = new (be) SH110x;
 		#endif
-		
+
+		#if defined(ESP32_OLED_HELTEC)
+			::Serial.println("Display Driver: ESP32_OLED_HELTEC");
+			gfx = new (be) HeltecOLED;
+		#endif
+	
 		// Init the display instance.
 		gfx->init();
 		
@@ -669,6 +694,14 @@ namespace B4R
 	void B4RLOVYANGFXEX::FloodFill( Long x, Long y, ULong color)
 	{
 		gfx->floodFill( (int32_t) x, (int32_t) y, (uint32_t) color);
+	}
+
+	void B4RLOVYANGFXEX::PushImage(int x, int y, int width, int height, ArrayByte* data) 
+	{
+		gfx->startWrite();
+		gfx->setAddrWindow(x, y, width, height);
+		gfx->writePixels((lgfx::rgb565_t*)data->data, width * height);
+		gfx->endWrite();
 	}
 
 	/**

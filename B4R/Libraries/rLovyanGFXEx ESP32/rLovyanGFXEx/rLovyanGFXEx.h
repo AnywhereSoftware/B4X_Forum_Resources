@@ -1,34 +1,39 @@
 #pragma once
-// Library: rLovyanGFXEx
-// TFT LCD Graphics driver with touch support.
-// This library is partial wrapped from the LovyanGFX library https://lovyangfx.readthedocs.io/en/master/02_using.html.
-// Enhanced with constants for fonts, colors and drawing functions.
-// There is minimal error handling. This should be done in the B4R code.
-// Date: 20250602
-// Author: Robert W.B. Linn
-
-// Credits
-// lovyan03 (LovyanGFX) https://github.com/lovyan03.
-
-// Colors
-// Code used is RGB888 (24-bits), Touch supported (ESP32_2432S028).
-
-// Fonts
-// Selective fonts are suppported (see FONT CONSTANTS).
-// For the SSD1306 & SH1106 recommend FONT_FONT0, FONT_FONT2. The FONT_TOMTHUMB_1 with size 2 looks also good.
-
+// Library:		rLovyanGFXEx
+// Brief:		TFT LCD Graphics driver with touch support.
+// Description:	This library is partial wrapped from the LovyanGFX library https://lovyangfx.readthedocs.io/en/master/02_using.html.
+// 				Enhanced with constants for fonts, colors and drawing functions.
+// 				There is minimal error handling. This should be done in the B4R code.
+// Date:		20261204
+// Author:		Robert W.B. Linn (c) 2026 MIT License.
+// Credits:		lovyan03 (LovyanGFX) https://github.com/lovyan03.
+// Colors:		Code used is RGB888 (24-bits), Touch supported (ESP32_2432S028).
+// Fonts:		Selective fonts are suppported (see FONT CONSTANTS).
+// 				For the SSD1306 & SH1106 recommend FONT_FONT0, FONT_FONT2. The FONT_TOMTHUMB_1 with size 2 looks also good.
 // Displays Supported
-// * Sunton ESP32 2.8" TFT, w320xh240, touch, driver ILI9341, Define ESP32_2432S028.
-// * SSD1306 0.96" OLED, I2C w128xh64, monochrome, no touch, pins SCL 22, SDA 21, I2C address 0x3C, Define ESP32_SSD1306.
-// * SSD1306_WIFIKITV3, 0.96" OLED, I2C w128xh64, monochrome, no touch, pins SCL 15, SDA 4, I2C address 0x3C, Define ESP32_SSD1306_WIFIKITV3.
-// * SH1106 1.3" OLED, I2C w128xh64, monochrome, no touch, pins SCL 22, SDA 21, I2C address 0x3C, Define ESP32_SH110x.
+//				- SSD1306 0.96" OLED, I2C w128xh64, monochrome, no touch, pins SCL 22, SDA 21, I2C address 0x3C, define ESP32_SSD1306.
+//				- SSD1306_WIFIKITV3, 0.96" OLED, I2C w128xh64, monochrome, no touch, pins SCL 15, SDA 4, I2C address 0x3C, define ESP32_SSD1306_WIFIKITV3.
+//				- Sunton ESP32 2.8" TFT, w320xh240, touch, driver ILI9341, define ESP32_2432S028.
+//				- HelTec ESP32 2.8 inch TFT, define ESP32_OLED_HELTEC.
+//				- SH1106 1.3" OLED, I2C w128xh64, monochrome, no touch, pins SCL 22, SDA 21, I2C address 0x3C, define ESP32_SH110x.
+//				- Freenove ESP32 4.0" TFT (FNK0103S), w320xh480, touch, driver ST7796, define ESP32_320480_FREENOVE.
+//				- M5 StickC-Plus2 1.14-inch, 135 × 240 Color TFT LCD, no touch, driver ST7789V2, define M5STICKCPLUS2.
 
 // Includes - ensure the LovyanGFX library is installed using the Arduin IDE.
 #include "B4RDefines.h"
 #include <LovyanGFX.h>
 
+// Compatibilty as from ESP32 board library 4.0.0
+#ifndef VSPI_HOST
+  #define VSPI_HOST SPI3_HOST
+#endif
+#ifndef HSPI_HOST
+  #define HSPI_HOST SPI2_HOST
+#endif
+
 // Include the configuration header file for the display drivers.
 // Must be in the same folder as the rLovyanGFX header file.
+// Update header class private settings; source initialize
 // Default driver: ESP32_2432S028 (Sunton ESP32).
 
 // Display ESP32_SSD1306
@@ -46,10 +51,25 @@
 #elif defined(ESP32_SH110x)
 #include "ESP32_SH110x.h"
 
-// Display Sunton ESP32 2.8 inch TFT (ESP-WROVER-KIT).
+// Display Sunton ESP32 2.8 inch TFT.
 // Set in B4R #define ESP32_2432S028
 #elif defined(ESP32_2432S028)
 #include "ESP32_2432S028.h"
+
+// Display HelTec ESP32 2.8 inch TFT.
+// Set in B4R #define ESP32_OLED_HELTEC
+#elif defined(ESP32_OLED_HELTEC)
+#include "ESP32_OLED_HELTEC.h"
+
+// Display Freenove ESP32 4.0 inch TFT.
+// Set in B4R #define ESP32_320480_FREENOVE
+#elif defined(ESP32_320480_FREENOVE)
+#include "ESP32_320480_FREENOVE.h"
+
+// M5 StickC-Plus2
+// Set in B4R #define M5STICKCPLUS2
+#elif defined(M5STICKCPLUS2)
+#include "M5STICKCPLUS2.h"
 
 // Display unknown
 #else
@@ -59,7 +79,7 @@
 // Convert color code 16-bit RGB565 to 24-bit RGB888 - used by the color defines, a color has type ULong.
 #define RGB565_TO_RGB888(c) ((((c >> 8) & 0xF8) << 16) | (((c >> 3) & 0xFC) << 8) | ((c << 3) & 0xF8))
 
-//~Version: 1.10
+//~Version: 1.31
 namespace B4R
 {
 	// Callback touch event
@@ -72,8 +92,23 @@ namespace B4R
 		private:
 			// Define the LovyanGFX instance based on the display driver defined previous
 			// If no driver specified, then compile error.
+
+			// RGB LED pin mapping default by device (see function initialize in source code cpp)
+			int redPin		= 0;
+			int greenPin	= 0;
+			int bluePin		= 0;
 						
 			#if defined(ESP32_2432S028)
+			LGFX* gfx;
+			uint8_t be[sizeof(LGFX)];
+			#endif
+
+			#if defined(ESP32_320480_FREENOVE)
+			LGFX* gfx;
+			uint8_t be[sizeof(LGFX)];
+			#endif
+
+			#if defined(M5STICKCPLUS2)
 			LGFX* gfx;
 			uint8_t be[sizeof(LGFX)];
 			#endif
@@ -93,6 +128,11 @@ namespace B4R
 			uint8_t be[sizeof(SH110x)];
 			#endif
 
+			#if defined(ESP32_OLED_HELTEC)
+			HeltecOLED* gfx;
+			uint8_t be[sizeof(HeltecOLED)];
+			#endif
+
 			// Touch 
 			// Client touch callback sub defined in the B4R code.
 			SubVoidTouch TouchSub;
@@ -101,10 +141,6 @@ namespace B4R
 			// Looper listening to touch events. Set the sensitivity delay in this function.
 			static void Looper(void* b);
 									
-			// ESP32_2432S028 RGB LED pin mapping (default set by the device)
-			int redPin		= 4;
-			int greenPin	= 16;
-			int bluePin		= 17;
 
 			// Helpers for getters & setters
 			ULong backgroundColor;
@@ -587,6 +623,15 @@ namespace B4R
 			* Draw an icon from an byte array.
 			*/
 			void DrawIcon(int x, int y, int numRows, int numCols, Byte size, ArrayByte* bitmap, ULong color, ULong backgroundColor);
+
+			/**
+			* IMAGE
+			*/
+
+			/**
+			* Push an image from byte array.
+			*/
+			void PushImage(int x, int y, int width, int height, ArrayByte* data);
 
 			/**
 			* BUTTON

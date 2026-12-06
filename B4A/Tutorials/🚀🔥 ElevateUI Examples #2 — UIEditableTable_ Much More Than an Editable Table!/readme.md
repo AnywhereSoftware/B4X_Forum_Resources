@@ -1,8 +1,8 @@
 ### 🚀🔥 ElevateUI Examples #2 — UIEditableTable: Much More Than an Editable Table! by fernando1987
-### 11/17/2026
+### 11/28/2026
 [B4X Forum - B4A - Tutorials](https://www.b4x.com/android/forum/threads/172593/)
 
-[HEADING=2]![](https://www.b4x.com/android/forum/attachments/174934)[/HEADING]  
+[HEADING=2]![](https://www.b4x.com/android/forum/attachments/175166)[/HEADING]  
 Let's continue exploring the true potential of **ElevateUI**! 😁  
   
 For our second example, I'd like to introduce **UIEditableTable**, one of the most interesting components in the library, designed to create modern, dynamic, editable, and interactive data tables in B4A applications.  

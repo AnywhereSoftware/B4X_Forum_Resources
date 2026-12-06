@@ -1,0 +1,545 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<root>
+    <doclet-version-NOT-library-version>1.00</doclet-version-NOT-library-version>
+    <class>
+        <name>B4R::B4REEZStudio</name>
+        <shortname>EEZStudio</shortname>
+        <comment>==============================================
+ Library:     rEEZStudio
+ Brief:       B4R Wrapper &amp; LVGL 9 Bridge for EEZ Studio C/C++ Bindings
+ Description: Initializes LVGL 9, connects display and touch callbacks to rLovyanGFXEx, runs EEZ Studio ui_init()/ui_tick(), and provides generic widget &amp; event helpers.
+ Author:      Robert W.B. Linn (c) 2026 MIT — see LICENSE file.
+ Date:        20261129
+ DependsOn:   lvgl (v9.x), rLovyanGFXEx, EEZ Studio generated files (ui.h, screens.c, etc.)
+ Hardware:    ESP32-CYD-SUNTON, B4R 4.10 (64 bit), IDE ESP32 Dev Module, Arduino Board Manager ESP32 3.3.12.
+ Changelog:
+ 20261129: v0.40 Initial realease
+==============================================</comment>
+        <event>Click (Tag As Int)</event>
+        <event>ValueChanged (Tag As Int, Value As Int)</event>
+        <method>
+            <name DesignerName="Initialize">Initialize</name>
+            <comment>Initializes LVGL 9, registers display/touch/click callbacks, and calls EEZ Studio ui_init().
+Note: Call lcd.Initialize() BEFORE eez.Initialize().</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>ClickSub</name>
+                <type>SubVoidInt</type>
+            </parameter>
+            <parameter>
+                <name>Width</name>
+                <type>UInt</type>
+            </parameter>
+            <parameter>
+                <name>Height</name>
+                <type>UInt</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="Tick">Tick</name>
+            <comment>Updates LVGL timers and EEZ Studio UI/flow state. Call inside B4R AddLooper.</comment>
+            <returntype>B4R::void</returntype>
+        </method>
+        <method>
+            <name DesignerName="SetTouch">SetTouch</name>
+            <comment>Feeds touch coordinates from LCD_TOUCHED(x, y) into LVGL 9.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>X</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Y</name>
+                <type>ULong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="RegisterClick">RegisterClick</name>
+            <comment>Registers an LVGL widget for LV_EVENT_CLICKED, forwarding Tag to the B4R Click event.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Tag</name>
+                <type>Int</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="RegisterValueChanged">RegisterValueChanged</name>
+            <comment>Registers an LVGL Slider/Switch/Checkbox/Toggle Button for LV_EVENT_VALUE_CHANGED, forwarding Tag and Value (integer or 0/1) to the B4R ValueChanged event.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>ValueChangedSub</name>
+                <type>SubVoidIntInt</type>
+            </parameter>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Tag</name>
+                <type>Int</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetLabelText">SetLabelText</name>
+            <comment>Sets the text of an LVGL label object.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Text</name>
+                <type>Byte[]</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetLabelColor">SetLabelColor</name>
+            <comment>Sets the text color of an LVGL label object using a 24-bit RGB hex value (e.g. 0xFF0000).</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Color</name>
+                <type>ULong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetPos">SetPos</name>
+            <comment>Sets the X, Y position of any LVGL object.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>X</name>
+                <type>int</type>
+            </parameter>
+            <parameter>
+                <name>Y</name>
+                <type>int</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetVisible">SetVisible</name>
+            <comment>Shows or hides any LVGL object.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Visible</name>
+                <type>bool</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetSliderValue">SetSliderValue</name>
+            <comment>Sets the value of an LVGL slider object (with optional smooth animation).</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Value</name>
+                <type>Int</type>
+            </parameter>
+            <parameter>
+                <name>Animated</name>
+                <type>bool</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="GetSliderValue">GetSliderValue</name>
+            <comment>Gets the current integer value of an LVGL slider object.</comment>
+            <returntype>Int</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetCheckable">SetCheckable</name>
+            <comment>Enables or disables checkable (toggle) mode on an LVGL button object.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Checkable</name>
+                <type>bool</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetChecked">SetChecked</name>
+            <comment>Sets the checked (ON/OFF) state of a Toggle Button, Switch, or Checkbox.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Checked</name>
+                <type>bool</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="GetChecked">GetChecked</name>
+            <comment>Gets the checked (ON/OFF) state of a Toggle Button, Switch, or Checkbox.</comment>
+            <returntype>bool</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="LoadScreen">LoadScreen</name>
+            <comment>Switches to another EEZ Studio screen by 1-based screen index (1 = Main screen, 2 = Page 2, etc.).</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>ScreenIndex</name>
+                <type>Int</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetArcValue">SetArcValue</name>
+            <comment>Sets the value of an LVGL arc object.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Value</name>
+                <type>Int</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="GetArcValue">GetArcValue</name>
+            <comment>Gets the current integer value of an LVGL arc object.</comment>
+            <returntype>Int</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetBarValue">SetBarValue</name>
+            <comment>Sets the value of an LVGL bar object (with optional smooth animation).</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Value</name>
+                <type>Int</type>
+            </parameter>
+            <parameter>
+                <name>Animated</name>
+                <type>bool</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetScaleNeedleValue">SetScaleNeedleValue</name>
+            <comment>Sets the needle value on an LVGL 9 Round Scale (Meter) using a child Line object.
+NeedleLength is the distance in pixels from the center (use negative value to shorten from outer edge, e.g. -15).</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>ScaleObj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>NeedleLineObj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>NeedleLength</name>
+                <type>Int</type>
+            </parameter>
+            <parameter>
+                <name>Value</name>
+                <type>Int</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetDropdownOptions">SetDropdownOptions</name>
+            <comment>Sets the newline-separated options string of an LVGL dropdown (e.g. "Auto\nHeat\nCool\nOff").</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Options</name>
+                <type>Byte[]</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetDropdownSelected">SetDropdownSelected</name>
+            <comment>Sets the selected 0-based index of an LVGL dropdown.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Index</name>
+                <type>UInt</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="GetDropdownSelected">GetDropdownSelected</name>
+            <comment>Gets the currently selected 0-based index of an LVGL dropdown.</comment>
+            <returntype>UInt</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetRollerOptions">SetRollerOptions</name>
+            <comment>Sets the newline-separated options string of an LVGL roller (e.g. "Living\nBedroom\nKitchen").</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Options</name>
+                <type>Byte[]</type>
+            </parameter>
+            <parameter>
+                <name>Infinite</name>
+                <type>bool</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetRollerSelected">SetRollerSelected</name>
+            <comment>Sets the selected 0-based index of an LVGL roller (with optional smooth animation).</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Index</name>
+                <type>UInt</type>
+            </parameter>
+            <parameter>
+                <name>Animated</name>
+                <type>bool</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="GetRollerSelected">GetRollerSelected</name>
+            <comment>Gets the currently selected 0-based index of an LVGL roller.</comment>
+            <returntype>UInt</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetLedOn">SetLedOn</name>
+            <comment>Turns an LVGL LED object ON or OFF.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>On</name>
+                <type>bool</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetLedBrightness">SetLedBrightness</name>
+            <comment>Sets the brightness of an LVGL LED object (0 = OFF, 255 = full brightness).</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Brightness</name>
+                <type>Byte</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetLedColor">SetLedColor</name>
+            <comment>Sets the color of an LVGL LED object using a 24-bit RGB hex value (e.g. 0x00FF00).</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Color</name>
+                <type>ULong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetSpinboxValue">SetSpinboxValue</name>
+            <comment>Sets the integer value of an LVGL spinbox (stepper) object.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Value</name>
+                <type>Int</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="GetSpinboxValue">GetSpinboxValue</name>
+            <comment>Gets the current integer value of an LVGL spinbox (stepper) object.</comment>
+            <returntype>Int</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SpinboxIncrement">SpinboxIncrement</name>
+            <comment>Increments an LVGL spinbox (stepper) value by one step.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SpinboxDecrement">SpinboxDecrement</name>
+            <comment>Decrements an LVGL spinbox (stepper) value by one step.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetTextareaText">SetTextareaText</name>
+            <comment>Sets the text of an LVGL textarea object.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Text</name>
+                <type>Byte[]</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="GetTextareaText">GetTextareaText</name>
+            <comment>Gets the current text of an LVGL textarea object as a B4R byte array.</comment>
+            <returntype>Byte[]</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetKeyboardTextarea">SetKeyboardTextarea</name>
+            <comment>Binds an LVGL keyboard object to a target textarea object.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>KeyboardObj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>TextareaObj</name>
+                <type>ULong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="AddChartSeries">AddChartSeries</name>
+            <comment>Adds a new series to an LVGL chart object (using 24-bit RGB hex color) and returns its pointer as ULong.</comment>
+            <returntype>ULong</returntype>
+            <parameter>
+                <name>ChartObj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Color</name>
+                <type>ULong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetChartNextValue">SetChartNextValue</name>
+            <comment>Appends the next integer data point to an LVGL chart series.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>ChartObj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>SeriesObj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Value</name>
+                <type>Int</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetTabActive">SetTabActive</name>
+            <comment>Switches the active tab of an LVGL tabview object by 0-based tab index.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>TabviewObj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Index</name>
+                <type>UInt</type>
+            </parameter>
+            <parameter>
+                <name>Animated</name>
+                <type>bool</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetStyleRadius">SetStyleRadius</name>
+            <comment>Sets the corner radius (in pixels) for MAIN, INDICATOR, and KNOB parts (e.g., 0 for sharp rectangular sliders/panels).</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Radius</name>
+                <type>Int</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetStyleBorder">SetStyleBorder</name>
+            <comment>Sets the border width (in pixels) and 24-bit RGB border color (e.g., lcd.COLOR_RED or 0xFF0000) of an object/panel.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Width</name>
+                <type>Int</type>
+            </parameter>
+            <parameter>
+                <name>Color</name>
+                <type>ULong</type>
+            </parameter>
+        </method>
+    </class>
+    <version>0.41</version>
+    <author>Robert W.B. Linn</author>
+</root>

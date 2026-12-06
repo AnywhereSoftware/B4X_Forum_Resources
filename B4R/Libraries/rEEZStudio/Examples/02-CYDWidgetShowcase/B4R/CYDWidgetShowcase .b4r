@@ -1,0 +1,192 @@
+﻿Build1=Default,B4RDev
+Group=Default Group
+Library1=rcore
+Library2=reezstudio
+Library3=rlovyangfxex
+NumberOfFiles=0
+NumberOfLibraries=3
+NumberOfModules=0
+Version=4.2
+@EndOfDesignText@
+'==============================================
+' Project:		CYDWidgetShowcase
+' Brief:		5-Page LVGL 9 Widget Showcase Example
+' Description:	Render a 5-page EEZ Studio (LVGL 9) UI showcase on an ESP32 CYD using rLovyanGFXEx and rEEZStudio (Buttons, Toggles, Switches, Checkboxes, Sliders, Bars, Arcs, LEDs, Round Scales, Spinboxes, Dropdowns, Rollers, Charts, Textareas, and Keyboards).
+' Author: 		Robert W.B. Linn (c) 2026 MIT — see LICENSE file.
+' Date: 		20261129
+' DependsOn:	rLovyanGFXEx, rEEZStudio (v0.40+)
+' Hardware:		ESP32-CYD-SUNTON, B4R 4.10 (64 bit), IDE ESP32 Dev Module, Arduino Board Manager ESP32 3.3.12.
+' Wiring:		No additional wiring
+'==============================================
+
+' Project: CYDWidgetShowcase | Author: Robert W.B. Linn (c) 2026 MIT
+#Region Project Attributes
+	#AutoFlushLogs: True
+	#CheckArrayBounds: True
+	#StackBufferSize: 4096
+	#DefineExtra: #define ESP32_2432S028
+#End Region
+
+'Ctrl+Click to open the C code folder: ide://run?File=%WINDIR%\System32\cmd.exe&args=/c&args=explorer.exe&Args=%PROJECT%\Objects\Src
+
+Sub Process_Globals
+	Public Serial1 As Serial
+	Private eez As EEZStudio
+	Private lcd As LovyanGFXEx
+
+	' EEZStudio Widgets
+	' Page 1: Buttons & Toggles
+	Private lblP1Title, btnP1Click, btnP1Toggle, swP1Test, ckhP1Test, btnP1Next As ULong 'ignore
+	' Page 2: Sliders, Bar, LED & Arc
+	Private btnP2Prev, lblP2Title, sldP2Val, barP2Val, ledP2Status, arcP2Val, btnP2Next As ULong 'ignore
+	' Page 3: Round Scale & Spinbox
+	Private btnP3Prev, lblP3Title, sclP3Gauge, lineP3Needle, spbP3Val, btnP3Dec, btnP3Inc, btnP3Next As ULong 'ignore
+	' Page 4: Dropdown, Roller & Chart
+	Private btnP4Prev, lblP4Title, ddP4Mode, rolP4Room, chtP4Sensor, serP4Temp, btnP4Next As ULong 'ignore
+	' Page 5: Textarea & Keyboard
+	Private btnP5Prev, lblP5Title, taP5Input, kbP5Keys, btnP5Home As ULong 'ignore
+
+	'
+	Private ClickCount As Int = 0
+
+End Sub
+
+Private Sub AppStart
+	Serial1.Initialize(115200)
+	Log("[AppStart] Starting CYDWidgetShowcase v0.40...")
+	
+	' 1. Initialize CYD display driver FIRST
+	lcd.Initialize("LCD_TOUCHED")
+	lcd.DisplayRotation = 3
+	lcd.Brightness = 255
+	
+	' 2. Initialize LVGL + EEZ Studio UI
+	eez.Initialize("EEZ_Click", 320, 240)
+	AddLooper("LoopEEZ")
+	
+	' 3. Map EEZ Studio C object pointers to B4R ULong variables once
+	RunNative("MapObjects", Null)
+	
+	' Navigation buttons (Tags 1..8)
+	eez.RegisterClick(btnP1Next, 1)
+	eez.RegisterClick(btnP2Prev, 2)
+	eez.RegisterClick(btnP2Next, 3)
+	eez.RegisterClick(btnP3Prev, 4)
+	eez.RegisterClick(btnP3Next, 5)
+	eez.RegisterClick(btnP4Prev, 6)
+	eez.RegisterClick(btnP4Next, 7)
+	eez.RegisterClick(btnP5Prev, 8)
+	eez.RegisterClick(btnP5Home, 9)
+
+	' Page 1: Click, Toggle, Switch, Checkbox
+	eez.RegisterClick(btnP1Click, 10)
+	eez.RegisterValueChanged("EEZ_ValueChanged", btnP1Toggle, 11)
+	eez.RegisterValueChanged("EEZ_ValueChanged", swP1Test, 12)
+	eez.RegisterValueChanged("EEZ_ValueChanged", ckhP1Test, 13)
+	' Page 2: Slider, Bar, LED, Arc
+	eez.RegisterValueChanged("EEZ_ValueChanged", sldP2Val, 20)
+	eez.RegisterValueChanged("EEZ_ValueChanged", arcP2Val, 21)
+	eez.SetLedColor(ledP2Status, 0x00CC44)
+	eez.SetLedOn(ledP2Status, True)
+	' Page 3: Scale & Spinbox (-/+ buttons)
+	eez.RegisterValueChanged("EEZ_ValueChanged", spbP3Val, 30)
+	eez.RegisterClick(btnP3Dec, 31)
+	eez.RegisterClick(btnP3Inc, 32)
+	eez.SetSpinboxValue(spbP3Val, 21)
+	eez.SetScaleNeedleValue(sclP3Gauge, lineP3Needle, -15, 21)
+	' Page 4: Dropdown, Roller & Chart
+	eez.RegisterValueChanged("EEZ_ValueChanged", ddP4Mode, 40)
+	eez.RegisterValueChanged("EEZ_ValueChanged", rolP4Room, 41)
+	Dim nl() As Byte = Array As Byte(10)
+	eez.SetDropdownOptions(ddP4Mode, JoinBytes(Array("Auto".GetBytes, nl, "Heat".GetBytes, nl, "Cool".GetBytes, nl, "Off".GetBytes)))
+	eez.SetRollerOptions(rolP4Room, JoinBytes(Array("Living".GetBytes, nl, "Bedroom".GetBytes, nl, "Kitchen".GetBytes, nl, "Office".GetBytes)), False)
+	serP4Temp = eez.AddChartSeries(chtP4Sensor, 0xFF3300)
+	' Page 5: Textarea & Keyboard
+	eez.SetKeyboardTextarea(kbP5Keys, taP5Input)
+End Sub
+
+' Looper updating LVGL timers and EEZ Studio UI state
+Private Sub LoopEEZ
+	eez.Tick
+End Sub
+
+' Forward resistive touch coordinates from rLovyanGFXEx into LVGL 9
+Private Sub LCD_TOUCHED(x As ULong, y As ULong)
+	Log("[LCD_TOUCHED] x=", x, ", y=", y)
+	eez.SetTouch(x, y)
+End Sub
+
+' Generic click event triggered by rEEZStudio for any registered widget
+Private Sub EEZ_Click(Tag As Int)
+	Select Tag
+		Case 1, 4: eez.LoadScreen(2) ' -> Sliders
+		Case 2, 9: eez.LoadScreen(1) ' -> Main
+		Case 3, 6: eez.LoadScreen(3) ' -> Gauges
+		Case 5, 8: eez.LoadScreen(4) ' -> Lists
+		Case 7: eez.LoadScreen(5)    ' -> Input
+		Case 10
+			ClickCount = ClickCount + 1
+			eez.SetLabelText(lblP1Title, JoinStrings(Array As String("Clicked: ", NumberFormat(ClickCount, 0, 0))).GetBytes)
+		Case 31: eez.SpinboxDecrement(spbP3Val)
+		Case 32: eez.SpinboxIncrement(spbP3Val)
+	End Select
+End Sub
+
+' Generic value-changed event triggered
+Private Sub EEZ_ValueChanged(Tag As Int, Value As Int)
+	Select Tag
+		Case 11, 12, 13
+			eez.SetLabelText(lblP1Title, JoinStrings(Array As String("Tag ", NumberFormat(Tag, 0, 0), ": ", NumberFormat(Value, 0, 0))).GetBytes)
+		Case 20
+			eez.SetBarValue(barP2Val, Value, True)
+			eez.SetArcValue(arcP2Val, Value)
+			eez.SetLedBrightness(ledP2Status, (Value * 255) / 100)
+		Case 21
+			eez.SetSliderValue(sldP2Val, Value, True)
+			eez.SetBarValue(barP2Val, Value, True)
+		Case 30
+			eez.SetScaleNeedleValue(sclP3Gauge, lineP3Needle, -15, Value)
+			eez.SetLabelText(lblP3Title, JoinStrings(Array As String("Temp: ", NumberFormat(Value, 0, 0), " C")).GetBytes)
+		Case 40, 41
+			eez.SetChartNextValue(chtP4Sensor, serP4Temp, (Value + 1) * 20)
+			eez.SetLabelText(lblP4Title, JoinStrings(Array As String("Sel #", NumberFormat(Value, 0, 0))).GetBytes)
+	End Select
+End Sub
+
+' --- OBJECT POINTER MAPPING ---
+#If C
+void MapObjects(B4R::Object* o) {
+	b4r_main::_lblp1title = (ULong)objects.lbl_p1_title;
+	b4r_main::_btnp1click = (ULong)objects.btn_p1_click;
+	b4r_main::_btnp1toggle = (ULong)objects.btn_p1_toggle;
+	b4r_main::_swp1test = (ULong)objects.sw_p1_test;
+	b4r_main::_ckhp1test = (ULong)objects.ckh_p1_test;
+	b4r_main::_btnp1next = (ULong)objects.btn_p1_next;
+	b4r_main::_btnp2prev = (ULong)objects.btn_p2_prev;
+	b4r_main::_lblp2title = (ULong)objects.lbl_p2_title;
+	b4r_main::_sldp2val = (ULong)objects.sld_p2_val;
+	b4r_main::_barp2val = (ULong)objects.bar_p2_val;
+	b4r_main::_ledp2status = (ULong)objects.led_p2_status;
+	b4r_main::_arcp2val = (ULong)objects.arc_p2_val;
+	b4r_main::_btnp2next = (ULong)objects.btn_p2_next;
+	b4r_main::_btnp3prev = (ULong)objects.btn_p3_prev;
+	b4r_main::_lblp3title = (ULong)objects.lbl_p3_title;
+	b4r_main::_sclp3gauge = (ULong)objects.scl_p3_gauge;
+	b4r_main::_linep3needle = (ULong)objects.line_p3_needle;
+	b4r_main::_spbp3val = (ULong)objects.spb_p3_val;
+	b4r_main::_btnp3dec = (ULong)objects.btn_p3_dec;
+	b4r_main::_btnp3inc = (ULong)objects.btn_p3_inc;
+	b4r_main::_btnp3next = (ULong)objects.btn_p3_next;
+	b4r_main::_btnp4prev = (ULong)objects.btn_p4_prev;
+	b4r_main::_lblp4title = (ULong)objects.lbl_p4_title;
+	b4r_main::_btnp4next = (ULong)objects.btn_p4_next;
+	b4r_main::_ddp4mode = (ULong)objects.dd_p4_mode;
+	b4r_main::_rolp4room = (ULong)objects.rol_p4_room;
+	b4r_main::_chtp4sensor = (ULong)objects.cht_p4_sensor;
+	b4r_main::_btnp5prev = (ULong)objects.btn_p5_prev;
+	b4r_main::_lblp5title = (ULong)objects.lbl_p5_title;
+	b4r_main::_btnp5home = (ULong)objects.btn_p5_home;
+	b4r_main::_tap5input = (ULong)objects.ta_p5_input;
+	b4r_main::_kbp5keys = (ULong)objects.kb_p5_keys;
+}
+#End If

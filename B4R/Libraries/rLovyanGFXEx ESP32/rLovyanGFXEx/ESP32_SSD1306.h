@@ -62,6 +62,7 @@ class SSD1306 : public lgfx::LGFX_Device
 		  _panel_instance.config(cfg);
 		}
 
-		setPanel(&_panel_instance); // set panel to use
+		// set panel to use
+		setPanel(&_panel_instance);
 	  }
 };

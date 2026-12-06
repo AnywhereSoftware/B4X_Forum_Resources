@@ -1,0 +1,72 @@
+﻿Build1=Default,b4a.example
+File1=Layout.bal
+FileGroup1=Default Group
+Group=Default Group
+Library1=byteconverter
+Library2=core
+Library3=ime
+Library4=javaobject
+Library5=xui
+Library6=network
+ManifestCode='This code will be applied to the manifest file during compilation.~\n~'You do not need to modify it in most cases.~\n~'See this link for for more information: https://www.b4x.com/forum/showthread.php?p=78136~\n~AddManifestText(~\n~<uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36"/>~\n~<supports-screens android:largeScreens="true" ~\n~    android:normalScreens="true" ~\n~    android:smallScreens="true" ~\n~    android:anyDensity="true"/>)~\n~SetApplicationAttribute(android:icon, "@drawable/icon")~\n~SetApplicationAttribute(android:label, "$LABEL$")~\n~CreateResourceFromFile(Macro, Themes.LightTheme)~\n~'End of default text.~\n~
+Module1=ADPCMCodec
+Module2=MediaReceiver
+Module3=PlayDataAudio
+Module4=Protocol
+Module5=Starter
+Module6=VideoRx
+NumberOfFiles=1
+NumberOfLibraries=6
+NumberOfModules=6
+Version=14.2
+@EndOfDesignText@
+#Region  Project Attributes 
+	#ApplicationLabel: Video Player
+	#VersionCode: 1
+	#VersionName: 
+	'SupportedOrientations possible values: unspecified, landscape or portrait.
+	#SupportedOrientations: unspecified
+	#EdgeToEdgeOldDevices: True
+#End Region
+
+#Region  Activity Attributes 
+	#FullScreen: False
+	#IncludeTitle: True
+#End Region
+
+'Activity - Main.bas (B4A, progetto RICEVITORE)
+'Mostra a schermo intero il video ricevuto e riproduce l'audio.
+'La ImageView e' creata in codice: nessun layout .bal da disegnare.
+'
+'Manifest Editor: AddPermission(android.permission.INTERNET)
+
+Sub Process_Globals
+	'Resta in Process_Globals: sopravvive alla ricreazione dell'Activity (es. rotazione),
+	'altrimenti si proverebbe a riaprire la porta UDP gia' occupata.
+	Private receiver As MediaReceiver
+End Sub
+
+Sub Globals
+	Private ivVideo As ImageView
+End Sub
+
+Sub Activity_Create(FirstTime As Boolean)
+	Activity.Color = Colors.Black
+	ivVideo.Initialize("")
+	Activity.AddView(ivVideo, 0, 0, 100%x, 100%y)
+	
+	If receiver.IsInitialized = False Then
+		receiver.Initialize(ivVideo)
+	Else If receiver.IsRunning Then
+		receiver.SetImageView(ivVideo)
+	Else
+		receiver.Initialize(ivVideo)    'era stato chiuso: riparte
+	End If
+End Sub
+
+Sub Activity_Resume
+End Sub
+
+Sub Activity_Pause (UserClosed As Boolean)
+	If UserClosed And receiver.IsInitialized Then receiver.Close
+End Sub

@@ -1,5 +1,5 @@
 ### [Linux]  Wine Installer by aeric
-### 06/06/2026
+### 12/02/2026
 [B4X Forum - B4X - Tutorials](https://www.b4x.com/android/forum/threads/171136/)
 
 [HEADING=1]📦 Install B4A+B4J on Linux Mint using Wine with a single silent script[/HEADING]  
@@ -59,7 +59,7 @@ Found an issue or have an improvement?
 
 [HEADING=1]🙏 Credits[/HEADING]  
 Special thanks to B4X members who have contributed tutorial/guides in the past so that AI could use them as references to assist me to generate this script.  
-[USER=111986]@Mihai Rainer Jr.[/USER] [USER=55689]@walt61[/USER] [USER=126388]@Raboebie[/USER]  
+[USER=111986]@Mihai Rainer Jr.[/USER] [USER=55689]@walt61[/USER] [USER=126388]@Raboebie[/USER] [USER=16164]@joseluis[/USER] [USER=10486]@zolive33[/USER]  
   
 [HEADING=1]📄 License[/HEADING]  
 MIT License - See [LICENSE](https://github.com/pyhoon/b4x-wine-installer/tree/main?tab=MIT-1-ov-file#) file for details.

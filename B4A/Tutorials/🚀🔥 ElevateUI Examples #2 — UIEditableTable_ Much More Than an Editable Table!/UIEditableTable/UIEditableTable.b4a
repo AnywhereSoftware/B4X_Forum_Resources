@@ -1,5 +1,5 @@
 ﻿Build1=Default,b4a.uieditabletable
-File1=Layout.bal
+File1=EditableTableDemo.bal
 FileGroup1=Default Group
 Group=Default Group
 Library1=core
@@ -35,6 +35,9 @@ End Sub
 Sub Globals
 	Private ime As IME
 	Private root As B4XView
+	Private lblTitle As Label
+	Private lblDescription As Label
+	Private pnlTableViewport As Panel
 	Private sampleEditableTable As UIEditableTable
 	Private menu As UIBtnFloating
 	Private columnNameDialog As UIImputDialog
@@ -50,26 +53,11 @@ Sub Activity_Create(FirstTime As Boolean)
 	Activity.AddView(root, Content.Left, Content.Top, Content.Width, Content.Height)
 	ime.UpdatePercentageReference(root.Width, root.Height)
 	root.Color = Colors.RGB(248, 250, 252)
+	root.LoadLayout("EditableTableDemo")
 	Icon.Initialize
 
-	Dim title As Label
-	title.Initialize("")
-	title.Text = "UIEditableTable Demo"
-	title.TextColor = Colors.RGB(15, 23, 42)
-	title.TextSize = 22
-	title.Gravity = Gravity.CENTER_VERTICAL
-	root.AddView(title, 12dip, 8dip, root.Width - 24dip, 34dip)
-
-	Dim description As Label
-	description.Initialize("")
-	description.Text = "Edit cells, filter data, and use the floating menu to add rows or columns."
-	description.TextColor = Colors.RGB(71, 85, 105)
-	description.TextSize = 14
-	description.Gravity = Gravity.CENTER_VERTICAL
-	root.AddView(description, 12dip, 42dip, root.Width - 24dip, 32dip)
-
 	sampleEditableTable.Initialize(Me, "SampleTable")
-	sampleEditableTable.AddToParent(root, 10dip, 82dip, root.Width - 20dip, root.Height - 92dip)
+	sampleEditableTable.AddToParent(pnlTableViewport, 0, 0, pnlTableViewport.Width, pnlTableViewport.Height)
 	sampleEditableTable.Language = "en"
 	sampleEditableTable.SetTheme("Transparent")
 	sampleEditableTable.AddColumns(Array As String("Code", "Description", "Quantity", "Price"))
@@ -88,7 +76,7 @@ Sub Activity_Create(FirstTime As Boolean)
 	' Add an ElevateUI button inside the Status cell.
 	Dim actionCell As B4XView = sampleEditableTable.GetCellContentPanel(4, 0)
 	rowActionButton.Initialize(Me, "RowAction")
-	rowActionButton.AddToParent(actionCell, 50dip, 3dip, 90dip, 24dip, 2, 12, "Open", Colors.DarkGray, 0xFF168F86, 0xFF168F86, "TOP_BOTTOM", 5)
+	rowActionButton.AddToParent(actionCell, 50dip, 3dip, 90dip, 24dip, rowActionButton.STYLE_OUTLINED, 12, "Open", Colors.DarkGray, 0xFF168F86, 5)
 
 	' Floating menu actions for adding rows and columns.
 	menu.Initialize(Me, "menu")

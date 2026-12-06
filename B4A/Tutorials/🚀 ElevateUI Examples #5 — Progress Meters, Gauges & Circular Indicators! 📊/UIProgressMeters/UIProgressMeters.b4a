@@ -1,5 +1,5 @@
 ﻿Build1=Default,b4a.uiprogressmeters
-File1=Layout.bal
+File1=MetersGallery.bal
 FileGroup1=Default Group
 Group=Default Group
 Library1=core
@@ -13,6 +13,7 @@ NumberOfLibraries=4
 NumberOfModules=1
 Version=14.2
 @EndOfDesignText@
+
 #Region  Project Attributes 
 	#ApplicationLabel: UIProgressMeters
 	#VersionCode: 1
@@ -24,7 +25,7 @@ Version=14.2
 #End Region
 
 #Region  Activity Attributes 
-	#FullScreen: true
+	#FullScreen:false
 	#IncludeTitle: false
 #End Region
 
@@ -37,6 +38,9 @@ Sub Globals
 	Private root As B4XView
 	Private meterScroll As UIScrollView
 	Private scrollPanel As B4XView
+	Private lblTitle As Label
+	Private lblDescription As Label
+	Private pnlScrollViewport As Panel
 	Private statusLabel As Label
 
 	Private gauge As UIGauge
@@ -63,32 +67,10 @@ Sub Activity_Create(FirstTime As Boolean)
 	Activity.AddView(root, Content.Left, Content.Top, Content.Width, Content.Height)
 	ime.UpdatePercentageReference(root.Width, root.Height)
 	root.Color = 0xFFF2F5FC
-
-	Dim title As Label
-	title.Initialize("")
-	title.Text = "ElevateUI Progress Meters"
-	title.TextColor = 0xFF17243A
-	title.TextSize = 22
-	title.Gravity = Gravity.CENTER_VERTICAL
-	root.AddView(title, 14dip, 7dip, root.Width - 28dip, 32dip)
-
-	Dim description As Label
-	description.Initialize("")
-	description.Text = "Sections 13-17: meters and four skill bars"
-	description.TextColor = 0xFF586A83
-	description.TextSize = 14
-	description.Gravity = Gravity.CENTER_VERTICAL
-	root.AddView(description, 14dip, 39dip, root.Width - 28dip, 25dip)
-
-	statusLabel.Initialize("")
-	statusLabel.Text = "Scroll down to explore each control"
-	statusLabel.TextColor = 0xFF566987
-	statusLabel.TextSize = 12
-	statusLabel.Gravity = Gravity.CENTER_VERTICAL
-	root.AddView(statusLabel, 14dip, 66dip, root.Width - 28dip, 22dip)
+	root.LoadLayout("MetersGallery")
 
 	meterScroll.Initialize
-	meterScroll.AddToParent(root, 10dip, 96dip, root.Width - 20dip, root.Height - 106dip)
+	meterScroll.AddToParent(pnlScrollViewport, 0, 0, pnlScrollViewport.Width, pnlScrollViewport.Height)
 	meterScroll.Color = root.Color
 	scrollPanel = meterScroll.Panel
 
@@ -103,7 +85,7 @@ Private Sub AddSectionHeading(Text As String, Index As Int)
 	heading.TextColor = 0xFF243653
 	heading.TextSize = 14
 	heading.Gravity = Gravity.CENTER_VERTICAL
-	scrollPanel.AddView(heading, 10dip, 8dip + Index * 320dip, root.Width - 40dip, 24dip)
+	scrollPanel.AddView(heading, 10dip, 8dip + Index * 320dip, scrollPanel.Width - 20dip, 24dip)
 End Sub
 
 Private Sub ItemTop(Index As Int) As Int
@@ -115,23 +97,23 @@ Private Sub MeterSize As Int
 End Sub
 
 Private Sub MeterLeft As Int
-	Return Max(0, (root.Width - 20dip - MeterSize) / 2)
+	Return Max(0, (scrollPanel.Width - MeterSize) / 2)
 End Sub
 
 Private Sub RandomButtonLeft As Int
-	Return Max(0, (root.Width - 20dip - 190dip) / 2)
+	Return Max(0, (scrollPanel.Width - 190dip) / 2)
 End Sub
 
 Private Sub RandomSkillsButtonLeft As Int
-	Return Max(0, (root.Width - 20dip - 210dip) / 2)
+	Return Max(0, (scrollPanel.Width - 210dip) / 2)
 End Sub
 
 Private Sub SkillBarWidth As Int
-	Return Min(root.Width - 40dip, 360dip)
+	Return Min(scrollPanel.Width - 20dip, 360dip)
 End Sub
 
 Private Sub SkillBarLeft As Int
-	Return Max(0, (root.Width - 20dip - SkillBarWidth) / 2)
+	Return Max(0, (scrollPanel.Width - SkillBarWidth) / 2)
 End Sub
 
 Private Sub CreateAllMeters
@@ -144,7 +126,8 @@ Private Sub CreateAllMeters
 	gauge.setCurrentValue(84)
 	speedButton.Initialize(Me, "RandomSpeed")
 	speedButton.AddToParent(scrollPanel, RandomButtonLeft(), ItemTop(0) + 224dip, 190dip, 44dip, _
-		1, 14, "Randomize", 0xFFFFFFFF, 0xFF8B5CF6, 0xFF06B6D4, "TL_BR", 10)
+		speedButton.STYLE_FILLED, 14, "Randomize", 0xFFFFFFFF, ButtonColors(0xFF8B5CF6, 0xFF06B6D4), 10)
+	speedButton.setGradientDirection("TL_BR")
 	LogControlReady("UIGauge")
 
 	' 14: an animated semicircular gauge for a system score.
@@ -157,7 +140,8 @@ Private Sub CreateAllMeters
 	gaugeProgress.setCurrentValue(76)
 	healthButton.Initialize(Me, "RandomHealth")
 	healthButton.AddToParent(scrollPanel, RandomButtonLeft(), ItemTop(1) + 224dip, 190dip, 44dip, _
-		1, 14, "Randomize", 0xFFFFFFFF, 0xFF06B6D4, 0xFF10B981, "TL_BR", 10)
+		healthButton.STYLE_FILLED, 14, "Randomize", 0xFFFFFFFF, ButtonColors(0xFF06B6D4, 0xFF10B981), 10)
+	healthButton.setGradientDirection("TL_BR")
 	LogControlReady("UIGaugeProgress")
 
 	' 15: a circular progress display with value, title and colored stroke.
@@ -172,7 +156,8 @@ Private Sub CreateAllMeters
 	circularProgress.setTitleTextColor(0xFF566987)
 	downloadButton.Initialize(Me, "RandomDownload")
 	downloadButton.AddToParent(scrollPanel, RandomButtonLeft(), ItemTop(2) + 224dip, 190dip, 44dip, _
-		1, 14, "Randomize", 0xFFFFFFFF, 0xFF8B5CF6, 0xFFFF7A59, "TL_BR", 10)
+		downloadButton.STYLE_FILLED, 14, "Randomize", 0xFFFFFFFF, ButtonColors(0xFF8B5CF6, 0xFFFF7A59), 10)
+	downloadButton.setGradientDirection("TL_BR")
 	LogControlReady("UICircularProgress")
 
 	' 16: a compact ring with a percentage in its center.
@@ -184,7 +169,8 @@ Private Sub CreateAllMeters
 	circularProgressBar.setColorEmpty(0xFFE2E8F0)
 	batteryButton.Initialize(Me, "RandomBattery")
 	batteryButton.AddToParent(scrollPanel, RandomButtonLeft(), ItemTop(3) + 224dip, 190dip, 44dip, _
-		1, 14, "Randomize", 0xFFFFFFFF, 0xFF10B981, 0xFF06B6D4, "TL_BR", 10)
+		batteryButton.STYLE_FILLED, 14, "Randomize", 0xFFFFFFFF, ButtonColors(0xFF10B981, 0xFF06B6D4), 10)
+	batteryButton.setGradientDirection("TL_BR")
 	LogControlReady("UICircularProgressBar")
 
 	' 17: four skill scores controlled by one randomize button.
@@ -231,8 +217,17 @@ Private Sub CreateAllMeters
 
 	randomSkillsButton.Initialize(Me, "RandomSkills")
 	randomSkillsButton.AddToParent(scrollPanel, RandomSkillsButtonLeft(), ItemTop(4) + 380dip, 210dip, 40dip, _
-		1, 13, "Randomize all skills", 0xFFFFFFFF, 0xFF8B5CF6, 0xFF06B6D4, "TL_BR", 9)
+		randomSkillsButton.STYLE_FILLED, 13, "Randomize all skills", 0xFFFFFFFF, ButtonColors(0xFF8B5CF6, 0xFF06B6D4), 9)
+	randomSkillsButton.setGradientDirection("TL_BR")
 	LogControlReady("UIPanelProgressBar")
+End Sub
+
+Private Sub ButtonColors(FirstColor As Int, SecondColor As Int) As List
+	Dim Colors1 As List
+	Colors1.Initialize
+	Colors1.Add(FirstColor)
+	Colors1.Add(SecondColor)
+	Return Colors1
 End Sub
 
 Private Sub RandomSpeed_Click

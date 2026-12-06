@@ -1,0 +1,146 @@
+﻿Build1=Default,b4a.example
+File1=Layout.bal
+FileGroup1=Default Group
+Group=Default Group
+Library1=audio
+Library10=javaobject
+Library2=byteconverter
+Library3=camera
+Library4=core
+Library5=ime
+Library6=network
+Library7=reflection
+Library8=runtimepermissions
+Library9=xui
+ManifestCode='This code will be applied to the manifest file during compilation.~\n~'You do not need to modify it in most cases.~\n~'See this link for for more information: https://www.b4x.com/forum/showthread.php?p=78136~\n~AddManifestText(~\n~<uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36"/>~\n~<supports-screens android:largeScreens="true" ~\n~    android:normalScreens="true" ~\n~    android:smallScreens="true" ~\n~    android:anyDensity="true"/>)~\n~SetApplicationAttribute(android:icon, "@drawable/icon")~\n~SetApplicationAttribute(android:label, "$LABEL$")~\n~CreateResourceFromFile(Macro, Themes.LightTheme)~\n~'End of default text.~\n~
+Module1=ADPCMCodec
+Module2=AppSetup
+Module3=CameraExClass
+Module4=MediaSender
+Module5=Protocol
+Module6=SetupPanel
+Module7=Starter
+Module8=VideoCodec
+NumberOfFiles=1
+NumberOfLibraries=10
+NumberOfModules=8
+Version=14.2
+@EndOfDesignText@
+#Region  Project Attributes 
+	#ApplicationLabel: B4A Example
+	#VersionCode: 1
+	#VersionName: 
+	'SupportedOrientations possible values: unspecified, landscape or portrait.
+	#SupportedOrientations: unspecified
+	#EdgeToEdgeOldDevices: True
+#End Region
+
+#Region  Activity Attributes 
+	#FullScreen: False
+	#IncludeTitle: True
+#End Region
+
+#Region  Project Attributes 
+	#ApplicationLabel: Video Sender
+	#VersionCode: 1
+	#VersionName: 
+	'SupportedOrientations possible values: unspecified, landscape or portrait.
+	#SupportedOrientations: unspecified
+	#EdgeToEdgeOldDevices: True
+#End Region
+
+#Region  Activity Attributes 
+	#FullScreen: False
+	#IncludeTitle: True
+#End Region
+
+Sub Process_Globals
+	'These global variables will be declared once when the application starts.
+	'These variables can be accessed from all modules.
+	Private xui As XUI
+	Private rp As RuntimePermissions
+End Sub
+
+Sub Globals
+	'These global variables will be redeclared each time the activity is created.
+	Private ime As IME
+	Private root As B4XView
+	
+	Private pnlCamera As Panel
+	Private btnStart As Button
+	Private btnStop As Button
+	
+	
+	Private MSender As MediaSender
+	Private spPanel As SetupPanel      'pannello Setup (costruito in codice)   
+	Private btnSetup As Button
+End Sub
+
+Sub Activity_Create(FirstTime As Boolean)
+	ime.Initialize("ime")
+	root = xui.CreatePanel("")
+	Dim Content As Rect = ime.GetContentRect
+	Activity.AddView(root, Content.Left, Content.Top, Content.Width, Content.Height)
+	ime.UpdatePercentageReference(root.Width, root.Height)
+	root.LoadLayout("Layout") 
+	
+	'--- Setup ---
+	AppSetup.Load
+
+	Dim pRoot As Panel = root.As(View)
+	spPanel.Initialize(pRoot, Me, "setup")
+	
+	'Chiedo i permessi solo qui (NON in Activity_Resume): il dialogo dei permessi mette in Pause/Resume
+	'l'Activity e ogni Resume rilancerebbe la catena e quindi MSender.Initialize.
+	rp.CheckAndRequest(rp.PERMISSION_CAMERA)
+End Sub
+
+Sub Activity_Resume
+End Sub
+
+Sub Activity_Pause (UserClosed As Boolean)
+	If UserClosed And MSender.IsInitialized Then MSender.Release
+End Sub
+
+
+Sub Activity_PermissionResult(Permission As String, Result As Boolean)
+	If Permission = rp.PERMISSION_CAMERA And Result Then
+		rp.CheckAndRequest(rp.PERMISSION_RECORD_AUDIO)
+	Else If Permission = rp.PERMISSION_RECORD_AUDIO And Result Then
+		'Initialize una sola volta: una seconda chiamata crea una seconda camera/socket
+		If MSender.IsInitialized = False Then MSender.Initialize(pnlCamera)
+	Else
+		ToastMessageShow("Permessi camera/microfono necessari per lo streaming.", True)
+	End If
+End Sub
+
+Sub btnSetup_Click
+	spPanel.Show
+End Sub
+
+'Chiamata da SetupPanel quando l'utente preme "Applica".
+Sub setup_Applied
+	If MSender.IsInitialized Then MSender.ApplySetup
+	ToastMessageShow("Setup applicato", False)
+End Sub
+
+'Il tasto Indietro chiude il Setup invece di uscire dall'app.
+Sub Activity_KeyPress (KeyCode As Int) As Boolean
+	If KeyCode = KeyCodes.KEYCODE_BACK And spPanel.IsInitialized Then
+		If spPanel.IsVisible Then
+			spPanel.Hide
+			Return True
+		End If
+	End If
+	Return False
+End Sub
+
+Sub btnStart_Click
+	If MSender.IsInitialized = False Then Return
+	MSender.StartStreaming
+End Sub
+
+Sub btnStop_Click
+	If MSender.IsInitialized = False Then Return
+	MSender.StopStreaming
+End Sub
