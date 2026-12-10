@@ -1,0 +1,58 @@
+﻿Build1=telemetry,com.fiveaces.telemetry
+Group=Default Group
+Library1=core
+Library2=b4acarapp
+ManifestCode='This code will be applied to the manifest file during compilation.~\n~'You do not need to modify it in most cases.~\n~'See this link for for more information: https://www.b4x.com/forum/showthread.php?p=78136~\n~AddManifestText(~\n~<uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36"/>~\n~<supports-screens android:largeScreens="true"~\n~    android:normalScreens="true"~\n~    android:smallScreens="true"~\n~    android:anyDensity="true"/>)~\n~SetApplicationAttribute(android:icon, "@drawable/icon")~\n~SetApplicationAttribute(android:label, "$LABEL$")~\n~CreateResourceFromFile(Macro, Themes.LightTheme)~\n~'End of default text.~\n~~\n~'==================== ANDROID AUTO (B4ACarApp) ====================~\n~'Catégorie : POI, IOT, NAVIGATION, WEATHER... (impose ce que Google acceptera sur le Play Store).~\n~'Test : Desktop Head Unit (APK Debug) ou vraie voiture via Google Play Internal App Sharing.~\n~CreateResource(xml, automotive_app_desc.xml,~\n~<automotiveApp>~\n~    <uses name="template"/>~\n~</automotiveApp>~\n~)~\n~~\n~AddApplicationText(~\n~<service~\n~    android:name="fr.fiveaces.carapp.B4ACarAppService"~\n~    android:exported="true">~\n~    <intent-filter>~\n~        <action android:name="androidx.car.app.CarAppService"/>~\n~        <category android:name="androidx.car.app.category.POI"/>~\n~    </intent-filter>~\n~</service>~\n~<meta-data~\n~    android:name="com.google.android.gms.car.application"~\n~    android:resource="@xml/automotive_app_desc"/>~\n~<meta-data~\n~    android:name="androidx.car.app.minCarApiLevel"~\n~    android:value="1"/>~\n~<meta-data~\n~    android:name="b4a.car.module"~\n~    android:value="starter"/>~\n~)
+Module1=Starter
+NumberOfFiles=0
+NumberOfLibraries=2
+NumberOfModules=1
+Version=14.2
+@EndOfDesignText@
+#Region  Project Attributes 
+	#ApplicationLabel: telemetry
+	#VersionCode: 5
+	#VersionName: 0.5
+	#SupportedOrientations: unspecified
+	#CanInstallToExternalStorage: False
+#End Region
+
+#Region  Activity Attributes 
+	#FullScreen: False
+	#IncludeTitle: True
+#End Region
+
+'Fichiers AAR de la Car App Library, à copier dans le dossier "Additional Libraries"
+#AdditionalJar: car-app-1.7.0.aar
+#AdditionalJar: car-app-projected-1.7.0.aar
+#AdditionalJar: androidx.arch.core:core-common
+#AdditionalJar: androidx.arch.core:core-runtime
+#AdditionalJar: androidx.lifecycle:lifecycle-common
+#AdditionalJar: androidx.lifecycle:lifecycle-runtime
+#AdditionalJar: androidx.activity:activity
+#AdditionalJar: androidx.concurrent:concurrent-futures
+'Guava (Maven Central) : guava-33.4.0-android.jar + failureaccess-1.0.2.jar
+#AdditionalJar: com.google.guava:guava
+#AdditionalJar: failureaccess-1.0.2.jar
+
+Sub Process_Globals
+End Sub
+
+Sub Globals
+	Private lbl As Label
+End Sub
+
+Sub Activity_Create(FirstTime As Boolean)
+	lbl.Initialize("")
+	lbl.TextSize = 18
+	lbl.Text = "Démo B4ACarApp" & CRLF & CRLF & _
+		"Connectez le téléphone à la voiture (ou au Desktop Head Unit)." & CRLF & _
+		"CarApp prêt : " & Starter.Car.IsReady
+	Activity.AddView(lbl, 5%x, 5%y, 90%x, 60%y)
+End Sub
+
+Sub Activity_Resume
+End Sub
+
+Sub Activity_Pause (UserClosed As Boolean)
+End Sub

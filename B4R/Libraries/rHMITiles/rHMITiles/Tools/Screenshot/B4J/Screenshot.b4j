@@ -1,0 +1,176 @@
+﻿AppType=StandardJava
+Build1=Default,b4j.example
+Group=Default Group
+Library1=jcore
+Library2=jrandomaccessfile
+Library3=jserial
+Library4=javaobject
+NumberOfFiles=0
+NumberOfLibraries=4
+NumberOfModules=0
+Version=10.7
+@EndOfDesignText@
+'Non-UI application (console / server application)
+#Region Project Attributes 
+	#CommandLineArgs:
+	#MergeLibraries: True 
+#End Region
+
+Sub Process_Globals
+	Private sp As Serial
+	Private astream As AsyncStreams
+	Private rxBuf As List
+
+	Private Const COM_PORT As String = "COM4"
+	Private Const BAUD_RATE As Int = 921600
+	Private Const START_MARKER As String = "===BMP_START==="
+	Private Const END_MARKER As String = "===BMP_END==="
+End Sub
+
+Sub AppStart (Args() As String)
+	rxBuf.Initialize
+	sp.Initialize("")
+
+	Try
+		sp.Open(COM_PORT)
+		sp.SetParams(BAUD_RATE, 8, 1, 0)
+		astream.Initialize(sp.GetInputStream, sp.GetOutputStream, "astream")
+		Log($"Listening on ${COM_PORT} at ${BAUD_RATE} baud... (Press Ctrl+Q + Enter to stop)"$)
+	Catch
+		Log($"[ERROR] Could not open ${COM_PORT}: ${LastException.Message}"$)
+		ExitApplication2(1)
+	End Try
+
+	WatchConsoleExit
+	StartMessageLoop
+End Sub
+
+' Reads console stdin asynchronously for Ctrl+Q (ASCII 17) + Enter
+Private Sub WatchConsoleExit
+	Do While True
+		Dim inStr As String = ReadConsoleLine
+		If inStr.Contains(Chr(17)) Or inStr.Trim.EqualsIgnoreCase("q") Then
+			Log("Ctrl+Q detected. Closing serial port and exiting...")
+			CleanupAndExit
+			Exit
+		End If
+		Sleep(50)
+	Loop
+End Sub
+
+Private Sub ReadConsoleLine As String
+	Try
+		Dim joSys As JavaObject
+		joSys.InitializeStatic("java.lang.System")
+		Dim joIn As JavaObject = joSys.GetField("in")
+		Dim avail As Int = joIn.RunMethod("available", Null)
+		If avail > 0 Then
+			Dim b(avail) As Byte
+			joIn.RunMethod("read", Array(b))
+			Return BytesToString(b, 0, b.Length, "UTF8")
+		End If
+	Catch
+		Log(LastException.Message)
+	End Try
+	Return ""
+End Sub
+
+Private Sub CleanupAndExit
+	Try
+		If astream.IsInitialized Then astream.Close
+		sp.Close
+	Catch
+		Log(LastException.Message)
+	End Try
+	StopMessageLoop
+	ExitApplication
+End Sub
+
+Sub astream_NewData (Buffer() As Byte)
+	For Each b As Byte In Buffer
+		rxBuf.Add(b)
+	Next
+	TryExtractBitmap
+End Sub
+
+Sub astream_Error
+	Log($"[SERIAL ERROR] ${LastException.Message}"$)
+End Sub
+
+Sub astream_Terminated
+	Log("[SERIAL] Connection terminated.")
+End Sub
+
+Private Sub TryExtractBitmap
+	Dim raw(rxBuf.Size) As Byte
+	For i = 0 To rxBuf.Size - 1
+		raw(i) = rxBuf.Get(i)
+	Next
+
+	Dim textView As String = BytesToString(raw, 0, raw.Length, "ISO-8859-1")
+	Dim idxStart As Int = textView.IndexOf(START_MARKER)
+	If idxStart = -1 Then
+		If rxBuf.Size > START_MARKER.Length Then
+			Dim keepFrom As Int = rxBuf.Size - START_MARKER.Length
+			For i = keepFrom - 1 To 0 Step -1
+				rxBuf.RemoveAt(i)
+			Next
+		End If
+		Return
+	End If
+
+	Dim bmpStart As Int = idxStart + START_MARKER.Length
+	Do While bmpStart < raw.Length And (raw(bmpStart) = 13 Or raw(bmpStart) = 10)
+		bmpStart = bmpStart + 1
+	Loop
+
+	Dim idxEnd As Int = textView.IndexOf2(END_MARKER, bmpStart)
+	If idxEnd = -1 Then Return ' Still receiving pixels...
+
+	Dim bmpEnd As Int = idxEnd
+	Do While bmpEnd > bmpStart And (raw(bmpEnd - 1) = 13 Or raw(bmpEnd - 1) = 10)
+		bmpEnd = bmpEnd - 1
+	Loop
+
+	Dim bmpLen As Int = bmpEnd - bmpStart
+	If bmpLen > 66 Then
+		Dim bmpData(bmpLen) As Byte
+		Bit.ArrayCopy(raw, bmpStart, bmpData, 0, bmpLen)
+		SaveAsPng(bmpData)
+	End If
+
+	Dim removeTo As Int = idxEnd + END_MARKER.Length
+	For i = removeTo - 1 To 0 Step -1
+		rxBuf.RemoveAt(i)
+	Next
+End Sub
+
+Private Sub SaveAsPng(bmpData() As Byte)
+	DateTime.DateFormat = "yyyyMMdd"
+	DateTime.TimeFormat = "HHmmss"
+	Dim stamp As String = $"${DateTime.Date(DateTime.Now)}_${DateTime.Time(DateTime.Now)}"$
+	Dim pngName As String = $"hmi_${stamp}.png"$
+
+	Try
+		Dim bais As JavaObject
+		bais.InitializeNewInstance("java.io.ByteArrayInputStream", Array(bmpData))
+
+		Dim imageIO As JavaObject
+		imageIO.InitializeStatic("javax.imageio.ImageIO")
+		Dim bufImg As JavaObject = imageIO.RunMethod("read", Array(bais))
+
+		If bufImg.IsInitialized Then
+			Dim outFile As JavaObject
+			outFile.InitializeNewInstance("java.io.File", Array(File.Combine(File.DirApp, pngName)))
+			imageIO.RunMethod("write", Array(bufImg, "png", outFile))
+			Log($"[SAVED] ${pngName}"$)
+		Else
+			' Fallback to raw BMP if ImageIO cannot decode bitfields
+			Dim bmpName As String = $"hmi_${stamp}.bmp"$
+			File.WriteBytes(File.DirApp, bmpName, bmpData)
+			Log($"[SAVED] ${bmpName}"$)
+		End If
+	Catch
+		Log($"[SAVE ERROR] ${LastException.Message}"$)
+	End Try
+End Sub

@@ -1,5 +1,5 @@
 ### [XUI]   xSD_OpenMaps by Star-Dust
-### 11/15/2026
+### 12/08/2026
 [B4X Forum - B4A - Libraries](https://www.b4x.com/android/forum/threads/169391/)
 
 **NOTE**  
@@ -334,3 +334,4 @@ Update**
 - 1.05 - Fix Bug (UpdateCircleCenter)
 - 1.06 - Fix Bug (Marker)
 - 1.07 - Fix Bug
+- 1.08 - Fix Bug - Add Marker.SetDraggable

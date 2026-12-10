@@ -79,7 +79,7 @@
 // Convert color code 16-bit RGB565 to 24-bit RGB888 - used by the color defines, a color has type ULong.
 #define RGB565_TO_RGB888(c) ((((c >> 8) & 0xF8) << 16) | (((c >> 3) & 0xFC) << 8) | ((c << 3) & 0xF8))
 
-//~Version: 1.31
+//~Version: 1.32
 namespace B4R
 {
 	// Callback touch event
@@ -692,54 +692,68 @@ namespace B4R
 			/**
 			* COLORS CONSTANTS
 			*/
-
-			// Colors 16-bits to 24-bits converted from the library color list
 			
-			#define /*ULong COLOR_BLACK;*/ 			B4RLOVYANGFXEX_COLOR_BLACK 			RGB565_TO_RGB888(0x0000)	//   0,   0,   0
-			#define /*ULong COLOR_BLUE;*/ 			B4RLOVYANGFXEX_COLOR_BLUE			RGB565_TO_RGB888(0x001F)	//   0,   0, 255
-			#define /*ULong COLOR_BROWN;*/ 			B4RLOVYANGFXEX_COLOR_BROWN 			RGB565_TO_RGB888(0x9A60)	// 150,  75,   0
-			#define /*ULong COLOR_CYAN;*/ 			B4RLOVYANGFXEX_COLOR_CYAN			RGB565_TO_RGB888(0x07FF)	//   0, 255, 255
-			#define /*ULong COLOR_DARKCYAN;*/ 		B4RLOVYANGFXEX_COLOR_DARKCYAN 		RGB565_TO_RGB888(0x03EF)	//   0, 128, 128
-			#define /*ULong COLOR_DARKGRAY;*/ 		B4RLOVYANGFXEX_COLOR_DARKGRAY 		RGB565_TO_RGB888(0x7BEF)	// 128, 128, 128
-			#define /*ULong COLOR_DARKGREEN;*/ 		B4RLOVYANGFXEX_COLOR_DARKGREEN 		RGB565_TO_RGB888(0x03E0)	//   0, 128,   0
-			#define /*ULong COLOR_DARKGREY;*/ 		B4RLOVYANGFXEX_COLOR_DARKGREY 		RGB565_TO_RGB888(0x7BEF)	// 128, 128, 128
-			#define /*ULong COLOR_GOLD;*/ 			B4RLOVYANGFXEX_COLOR_GOLD			RGB565_TO_RGB888(0xFAE0)	// 255, 215,   0
-			#define /*ULong COLOR_GREEN;*/ 			B4RLOVYANGFXEX_COLOR_GREEN 			RGB565_TO_RGB888(0x07E0)	//   0, 255,   0
-			#define /*ULong COLOR_GREENYELLOW;*/ 	B4RLOVYANGFXEX_COLOR_GREENYELLOW 	RGB565_TO_RGB888(0xB7E0)	// 180, 255,   0
-			#define /*ULong COLOR_LIGHTGRAY;*/ 		B4RLOVYANGFXEX_COLOR_LIGHTGRAY 		RGB565_TO_RGB888(0xD69A)	// 128, 128, 128
-			#define /*ULong COLOR_LIGHTGREY;*/ 		B4RLOVYANGFXEX_COLOR_LIGHTGREY 		RGB565_TO_RGB888(0xD69A)	// 211, 211, 211
-			#define /*ULong COLOR_MAGENTA;*/ 		B4RLOVYANGFXEX_COLOR_MAGENTA 		RGB565_TO_RGB888(0xF81F)	// 255,   0, 255
-			#define /*ULong COLOR_MAROON;*/ 		B4RLOVYANGFXEX_COLOR_MAROON 		RGB565_TO_RGB888(0x7800)	// 128,   0,   0
-			#define /*ULong COLOR_NAVY;*/ 			B4RLOVYANGFXEX_COLOR_NAVY 			RGB565_TO_RGB888(0x000F)	//   0,   0, 128
-			#define /*ULong COLOR_OLIVE;*/ 			B4RLOVYANGFXEX_COLOR_OLIVE 			RGB565_TO_RGB888(0x7BE0)	// 128, 128, 0
-			#define /*ULong COLOR_ORANGE;*/ 		B4RLOVYANGFXEX_COLOR_ORANGE 		RGB565_TO_RGB888(0xFDA0)	// 255, 180,   0
-			#define /*ULong COLOR_PINK;*/ 			B4RLOVYANGFXEX_COLOR_PINK			RGB565_TO_RGB888(0xFE19)	// 255, 192, 203
-			#define /*ULong COLOR_PURPLE;*/ 		B4RLOVYANGFXEX_COLOR_PURPLE 		RGB565_TO_RGB888(0x780F)	// 128,   0,
-			#define /*ULong COLOR_RED;*/ 			B4RLOVYANGFXEX_COLOR_RED			RGB565_TO_RGB888(0xF800)	// 255,   0,   0
-			#define /*ULong COLOR_SILVER;*/ 		B4RLOVYANGFXEX_COLOR_SILVER 		RGB565_TO_RGB888(0xC618)	// 192, 192, 192
-			#define /*ULong COLOR_SKYBLUE;*/ 		B4RLOVYANGFXEX_COLOR_SKYBLUE 		RGB565_TO_RGB888(0x867D)	// 135, 206, 235
-			#define /*ULong COLOR_TRANSPARENT;*/	B4RLOVYANGFXEX_COLOR_TRANSPARENT	RGB565_TO_RGB888(0x0120)	//
-			#define /*ULong COLOR_VIOLET;*/ 		B4RLOVYANGFXEX_COLOR_VIOLET 		RGB565_TO_RGB888(0x915C)	// 180,  46, 226
-			#define /*ULong COLOR_WHITE;*/ 			B4RLOVYANGFXEX_COLOR_WHITE 			RGB565_TO_RGB888(0xFFFF)	// 255, 255, 255
-			#define /*ULong COLOR_YELLOW;*/ 		B4RLOVYANGFXEX_COLOR_YELLOW 		RGB565_TO_RGB888(0xFFE0)	// 255, 255,   0
+			// Colors 16-bits to 24-bits converted from the library color list (Sorted A-Z)
 
-			// Additional colors HEX, RGB
-			ULong COLOR_BLUEGRAY		= 0x7393B3;		// 115, 147, 179
-			ULong COLOR_CLASSIC_BLUE	= 0x0F4C81;		//  15,  76, 129
-			ULong COLOR_CRIMSON			= 0xDC143C;		// 220,  20,  60
-			ULong COLOR_DARKRED 		= 0x8B0000;		// 139,   0,   0
-			ULong COLOR_FIREBRICK 		= 0xB22222;		// 178,  34,  34
-			ULong COLOR_GRAY	 		= 0x808080;		// 128, 128, 128
-			ULong COLOR_ILLUMINATING	= 0xF5DF4D;		// 245, 223,  77
-			ULong COLOR_LIME			= 0x32CD32; 	// 50 , 205,  50
-			ULong COLOR_PEACH_FUZZ		= 0xFFBE98;		// 255, 190, 152
-			ULong COLOR_WHITE_SMOKE		= 0xF5F5F5;		// 245, 245, 245
-			
-			// Color use the default set (like for DrawText) - note the additional F to indentify this color
-			ULong COLOR_DEFAULT 		= 0xFFFFFFF;
+			#define /*ULong COLOR_BLACK;*/          B4RLOVYANGFXEX_COLOR_BLACK          RGB565_TO_RGB888(0x0000) //   0,   0,   0 - Pure black
+			#define /*ULong COLOR_BLUE;*/           B4RLOVYANGFXEX_COLOR_BLUE           RGB565_TO_RGB888(0x001F) //   0,   0, 255 - Pure blue
+			#define /*ULong COLOR_BROWN;*/          B4RLOVYANGFXEX_COLOR_BROWN          RGB565_TO_RGB888(0x9A60) // 150,  75,   0 - Standard brown
+			#define /*ULong COLOR_CYAN;*/           B4RLOVYANGFXEX_COLOR_CYAN           RGB565_TO_RGB888(0x07FF) //   0, 255, 255 - Pure cyan / aqua
+			#define /*ULong COLOR_DARKCYAN;*/       B4RLOVYANGFXEX_COLOR_DARKCYAN       RGB565_TO_RGB888(0x03EF) //   0, 128, 128 - Deep teal-cyan
+			#define /*ULong COLOR_DARKGRAY;*/       B4RLOVYANGFXEX_COLOR_DARKGRAY       RGB565_TO_RGB888(0x7BEF) // 128, 128, 128 - Medium-dark gray (US spelling)
+			#define /*ULong COLOR_DARKGREEN;*/      B4RLOVYANGFXEX_COLOR_DARKGREEN      RGB565_TO_RGB888(0x03E0) //   0, 128,   0 - Classic dark green
+			#define /*ULong COLOR_DARKGREY;*/       B4RLOVYANGFXEX_COLOR_DARKGREY       RGB565_TO_RGB888(0x7BEF) // 128, 128, 128 - Medium-dark gray (UK spelling)
+			#define /*ULong COLOR_GOLD;*/           B4RLOVYANGFXEX_COLOR_GOLD           RGB565_TO_RGB888(0xFAE0) // 255, 215,   0 - Rich metallic gold
+			#define /*ULong COLOR_GREEN;*/          B4RLOVYANGFXEX_COLOR_GREEN          RGB565_TO_RGB888(0x07E0) //   0, 255,   0 - Pure neon lime green
+			#define /*ULong COLOR_GREENYELLOW;*/    B4RLOVYANGFXEX_COLOR_GREENYELLOW    RGB565_TO_RGB888(0xB7E0) // 180, 255,   0 - Chartreuse / yellow-green
+			#define /*ULong COLOR_LIGHTGRAY;*/      B4RLOVYANGFXEX_COLOR_LIGHTGRAY      RGB565_TO_RGB888(0xD69A) // 211, 211, 211 - Soft light gray (US spelling)
+			#define /*ULong COLOR_LIGHTGREY;*/      B4RLOVYANGFXEX_COLOR_LIGHTGREY      RGB565_TO_RGB888(0xD69A) // 211, 211, 211 - Soft light gray (UK spelling)
+			#define /*ULong COLOR_MAGENTA;*/        B4RLOVYANGFXEX_COLOR_MAGENTA        RGB565_TO_RGB888(0xF81F) // 255,   0, 255 - Pure magenta / fuchsia
+			#define /*ULong COLOR_MAROON;*/         B4RLOVYANGFXEX_COLOR_MAROON         RGB565_TO_RGB888(0x7800) // 128,   0,   0 - Deep dark red / maroon
+			#define /*ULong COLOR_NAVY;*/           B4RLOVYANGFXEX_COLOR_NAVY           RGB565_TO_RGB888(0x000F) //   0,   0, 128 - Deep navy blue
+			#define /*ULong COLOR_OLIVE;*/          B4RLOVYANGFXEX_COLOR_OLIVE          RGB565_TO_RGB888(0x7BE0) // 128, 128,   0 - Muted olive yellow-green
+			#define /*ULong COLOR_ORANGE;*/         B4RLOVYANGFXEX_COLOR_ORANGE         RGB565_TO_RGB888(0xFDA0) // 255, 180,   0 - Bright warm orange
+			#define /*ULong COLOR_PINK;*/           B4RLOVYANGFXEX_COLOR_PINK           RGB565_TO_RGB888(0xFE19) // 255, 192, 203 - Pastel pink
+			#define /*ULong COLOR_PURPLE;*/         B4RLOVYANGFXEX_COLOR_PURPLE         RGB565_TO_RGB888(0x780F) // 128,   0, 128 - Classic dark purple
+			#define /*ULong COLOR_RED;*/            B4RLOVYANGFXEX_COLOR_RED            RGB565_TO_RGB888(0xF800) // 255,   0,   0 - Pure bright red
+			#define /*ULong COLOR_SILVER;*/         B4RLOVYANGFXEX_COLOR_SILVER         RGB565_TO_RGB888(0xC618) // 192, 192, 192 - Metallic silver gray
+			#define /*ULong COLOR_SKYBLUE;*/        B4RLOVYANGFXEX_COLOR_SKYBLUE        RGB565_TO_RGB888(0x867D) // 135, 206, 235 - Light sky blue
+			#define /*ULong COLOR_TRANSPARENT;*/    B4RLOVYANGFXEX_COLOR_TRANSPARENT    RGB565_TO_RGB888(0x0120) //   0,  36,   0 - LovyanGFX transparency key color
+			#define /*ULong COLOR_VIOLET;*/         B4RLOVYANGFXEX_COLOR_VIOLET         RGB565_TO_RGB888(0x915C) // 180,  46, 226 - Bright violet
+			#define /*ULong COLOR_WHITE;*/          B4RLOVYANGFXEX_COLOR_WHITE          RGB565_TO_RGB888(0xFFFF) // 255, 255, 255 - Pure white
+			#define /*ULong COLOR_YELLOW;*/         B4RLOVYANGFXEX_COLOR_YELLOW         RGB565_TO_RGB888(0xFFE0) // 255, 255,   0 - Pure bright yellow
 
-			// Color not to be used - note the additional E to indentify this none color
-			ULong COLOR_NONE 			= 0xFFFFFFE;
+			// Additional & Modern HMI Colors HEX, RGB (Sorted A-Z)
+			ULong COLOR_AMBER           = 0xF59E0B; // 245, 158,  11 - Warning / standby / PID setpoint marker
+			ULong COLOR_BLUEGRAY        = 0x7393B3; // 115, 147, 179 - Cool muted steel blue-gray
+			ULong COLOR_CLASSIC_BLUE    = 0x0F4C81; //  15,  76, 129 - Deep Pantone classic blue
+			ULong COLOR_CORAL_RED       = 0xEF4444; // 239,  68,  68 - Modern UI alarm / fault / switch OFF
+			ULong COLOR_CRIMSON         = 0xDC143C; // 220,  20,  60 - Vivid deep crimson red
+			ULong COLOR_DARKRED         = 0x8B0000; // 139,   0,   0 - Very dark blood red
+			ULong COLOR_EMERALD_GREEN   = 0x22C55E; //  34, 197,  94 - Modern UI active / healthy / switch ON
+			ULong COLOR_FIREBRICK       = 0xB22222; // 178,  34,  34 - Warm brick red
+			ULong COLOR_GRAY            = 0x808080; // 128, 128, 128 - Neutral 50% gray
+			ULong COLOR_ICE_CYAN        = 0x06B6D4; //   6, 182, 212 - Cooling / chilled water / cold temp
+			ULong COLOR_ILLUMINATING    = 0xF5DF4D; // 245, 223,  77 - Warm soft Pantone yellow
+			ULong COLOR_INDIGO          = 0x6366F1; //  99, 102, 241 - Modern UI indigo accent
+			ULong COLOR_LIME            = 0x32CD32; //  50, 205,  50 - Classic lime green
+			ULong COLOR_MINT_GREEN      = 0x10B981; //  16, 185, 129 - Calm teal-green / optimal comfort zone
+			ULong COLOR_PEACH_FUZZ      = 0xFFBE98; // 255, 190, 152 - Warm soft Pantone peach
+			ULong COLOR_ROYAL_BLUE      = 0x3B82F6; //  59, 130, 246 - Primary button / manual mode / humidity
+			ULong COLOR_SKY_BLUE        = 0x38BDF8; //  56, 189, 248 - Live sensor readout / PID process variable (PV)
+			ULong COLOR_SLATE           = 0x334155; //  51,  65,  85 - Elevated dark tile / neutral switch OFF track
+			ULong COLOR_SLATE_BORDER    = 0x475569; //  71,  85, 105 - Dark UI card border & subtle divider
+			ULong COLOR_SLATE_DARK      = 0x1E293B; //  30,  41,  59 - Dark UI card surface background
+			ULong COLOR_SLATE_DARKEST   = 0x0F172A; //  15,  23,  42 - Deep dark screen / card gradient bottom
+			ULong COLOR_SLATE_MUTED     = 0x94A3B8; // 148, 163, 184 - Secondary label text / disabled state
+			ULong COLOR_TANGERINE       = 0xF97316; // 249, 115,  22 - Heating / high temperature accent
+			ULong COLOR_WHITE_SMOKE     = 0xF5F5F5; // 245, 245, 245 - Soft off-white for high-contrast text
+
+			// Color use the default set (like for DrawText) - note the additional F to identify this color
+			ULong COLOR_DEFAULT         = 0xFFFFFFF;
+
+			// Color not to be used - note the additional E to identify this none color
+			ULong COLOR_NONE            = 0xFFFFFFE;
 
 			/**
 			* FONT CONSTANTS

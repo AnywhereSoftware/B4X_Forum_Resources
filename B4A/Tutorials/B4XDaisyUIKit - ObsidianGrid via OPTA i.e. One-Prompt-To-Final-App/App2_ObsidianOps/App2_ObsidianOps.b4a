@@ -1,0 +1,138 @@
+﻿Build1=Default,com.sithaso.test.obsidianops
+File1=dock-settings.svg
+File2=stat_bolt.svg
+File3=table-cells-solid.svg
+File4=triangle-exclamation-solid.svg
+FileGroup1=Default Group
+FileGroup2=Default Group
+FileGroup3=Default Group
+FileGroup4=Default Group
+Group=Default Group
+Library1=ac_leafletview
+Library10=geocoder
+Library11=gps
+Library12=ime
+Library13=javaobject
+Library14=json
+Library15=mediachooser
+Library16=okhttp
+Library17=okhttputils2
+Library18=pdfium
+Library19=reflection
+Library2=ac_nativedialogs
+Library20=runtimepermissions
+Library21=shinebutton
+Library22=simplemediamanager
+Library23=sql
+Library24=stringutils
+Library25=xcustomlistview
+Library26=xui
+Library27=xui views
+Library28=b4xbitmapeffects
+Library29=b4xdaisyuikit
+Library3=b4xpages
+Library30=sithasompacharts
+Library4=bitmapcreator
+Library5=contentresolver
+Library6=core
+Library7=dateutils
+Library8=fileprovider
+Library9=fusedlocationprovider
+ManifestCode='This code will be applied to the manifest file during compilation.~\n~AddManifestText(~\n~<uses-sdk android:minSdkVersion="5" android:targetSdkVersion="35"/>~\n~<uses-permission android:name="android.permission.ACCESS_MOCK_LOCATION" />~\n~<supports-screens android:largeScreens="true" ~\n~    android:normalScreens="true" ~\n~    android:smallScreens="true" ~\n~    android:anyDensity="true"/>)~\n~SetApplicationAttribute(android:icon, "@drawable/icon")~\n~SetApplicationAttribute(android:label, "$LABEL$")~\n~SetApplicationAttribute(android:debuggable, "true")~\n~SetApplicationAttribute(android:theme, "@style/LightTheme")~\n~CreateResource(values, theme.xml,~\n~<resources>~\n~    <style~\n~        name="LightTheme" parent="@android:style/Theme.Material.Light">~\n~       <item name="android:actionMenuTextAppearance">@style/LowerCaseMenu</item>~\n~       <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>~\n~    </style>~\n~     <style name="LowerCaseMenu" parent="android:TextAppearance.Material.Widget.ActionBar.Menu">~\n~        <item name="android:textAllCaps">false</item>~\n~    </style>~\n~</resources>~\n~)~\n~SetActivityAttribute(Main, android:windowSoftInputMode, adjustResize|stateHidden)~\n~AddPermission(android.permission.CAMERA)~\n~AddApplicationText(~\n~  <provider~\n~  android:name="android.support.v4.content.FileProvider"~\n~  android:authorities="$PACKAGE$.provider"~\n~  android:exported="false"~\n~  android:grantUriPermissions="true">~\n~  <meta-data~\n~  android:name="android.support.FILE_PROVIDER_PATHS"~\n~  android:resource="@xml/provider_paths"/>~\n~  </provider>~\n~)~\n~CreateResource(xml, provider_paths,~\n~   <files-path name="name" path="shared" />~\n~)~\n~AddPermission(android.permission.RECORD_AUDIO)~\n~AddManifestText(<uses-permission~\n~    android:name="android.permission.WRITE_EXTERNAL_STORAGE"~\n~    android:maxSdkVersion="19" />~\n~)~\n~CreateResourceFromFile(Macro, Core.NetworkClearText)~\n~AddPermission(android.permission.FOREGROUND_SERVICE)~\n~SetServiceAttribute(KeepRunningService, android:foregroundServiceType, shortService)~\n~AddPermission(android.permission.ACCESS_FINE_LOCATION)~\n~AddPermission(android.permission.ACCESS_COARSE_LOCATION)~\n~AddApplicationText(<meta-data~\n~    android:name="com.google.android.gms.version"~\n~    android:value="@integer/google_play_services_version" />)
+Module1=B4XMainPage
+NumberOfFiles=4
+NumberOfLibraries=30
+NumberOfModules=1
+Version=14.2
+@EndOfDesignText@
+#Region  Project Attributes
+	#ApplicationLabel: ObsidianGrid
+	#VersionCode: 1
+	#VersionName: 1.0.0
+	#SupportedOrientations: portrait
+	#CanInstallToExternalStorage: True
+	#LibraryAuthor: Mashiane
+#End Region
+
+#Region  Activity Attributes
+	#FullScreen: False
+	#IncludeTitle: False
+	#DebuggerForceStandardAssets: true
+	#BridgeLogger: True
+	#EdgeToEdgeOldDevices: False
+#End Region
+
+#AdditionalJar: com.android.support:support-v4
+#AdditionalJar: com.google.android.gms:play-services-location
+#AdditionalJar: android-pdf-viewer.aar
+#AdditionalJar: Pdfium.androidx.aar
+#AdditionalJar: mpChartLib
+#AdditionalJar: kotlin-stdlib-2.0.21
+
+Sub Process_Globals
+	Public ActionBarHomeClicked As Boolean
+End Sub
+
+Sub Globals
+	Private ime As IME
+End Sub
+
+Sub Activity_Create (FirstTime As Boolean)
+	ime.Initialize("IME")
+	ime.AddHeightChangedEvent
+	Dim pm As B4XPagesManager
+	pm.Initialize(Activity)
+End Sub
+
+Sub IME_HeightChanged (NewHeight As Int, OldHeight As Int)
+	Dim top As B4XPageInfo = B4XPages.GetManager.GetTopPage
+	If top <> Null And top.Root.IsInitialized Then
+		If top.Root.Height <> NewHeight Then
+			top.Root.SetLayoutAnimated(0, 0, 0, Activity.Width, NewHeight)
+		End If
+	End If
+	B4XPages.GetManager.RaiseEvent(B4XPages.GetManager.GetTopPage, "IME_HeightChanged", Array(NewHeight, OldHeight))
+End Sub
+
+Public Sub ShowResolutionDialog (SettingsStatus As LocationSettingsStatus) As ResumableSub
+	SettingsStatus.StartResolutionDialog("srd")
+	Wait For srd_ResolutionDialogDismissed(LocationSettingsUpdated As Boolean)
+	Return LocationSettingsUpdated
+End Sub
+
+#Region Pin to Home Screen
+#End Region
+
+#Region Delegates
+Sub Activity_ActionBarHomeClick
+	ActionBarHomeClicked = True
+	B4XPages.Delegate.Activity_ActionBarHomeClick
+	ActionBarHomeClicked = False
+End Sub
+
+Sub Activity_KeyPress (KeyCode As Int) As Boolean
+	Return B4XPages.Delegate.Activity_KeyPress(KeyCode)
+End Sub
+
+Sub Activity_Resume
+	B4XPages.Delegate.Activity_Resume
+	Dim top As B4XPageInfo = B4XPages.GetManager.GetTopPage
+	If top <> Null And top.Root.IsInitialized Then
+		If top.Root.Width <> Activity.Width Or top.Root.Height <> Activity.Height Then
+			top.Root.SetLayoutAnimated(0, 0, 0, Activity.Width, Activity.Height)
+			B4XPages.GetManager.RaiseEvent(top, "B4XPage_Resize", Array(Activity.Width, Activity.Height))
+		End If
+	End If
+End Sub
+
+Sub Activity_Pause (UserClosed As Boolean)
+	B4XPages.Delegate.Activity_Pause
+End Sub
+
+Sub Activity_PermissionResult (Permission As String, Result As Boolean)
+	B4XPages.Delegate.Activity_PermissionResult(Permission, Result)
+End Sub
+
+Sub Create_Menu (Menu As Object)
+End Sub
+#End Region

@@ -1,5 +1,5 @@
 ### GoogleMaps Tutorial by Erel
-### 11/05/2025
+### 12/08/2026
 [B4X Forum - B4i - Tutorials](https://www.b4x.com/android/forum/threads/47019/)
 
 The iGoogleMaps library allows you to show a map inside your app:  
@@ -28,4 +28,4 @@ You can download the example project from: <https://www.b4x.com/b4i/files/Google
   
 **Updates:**  
   
-- Example updated with B4i v10+ and Google Maps v10.4.0 requirements. The bundle was updated.
+- Example updated with B4i v10+ and Google Maps v10.4.0 requirements. The bundle (Files\Special) and [GoogleMapsExtra](https://www.b4x.com/android/forum/threads/class-googlemapsextra.56871/) were updated.

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest
+	xmlns:android="http://schemas.android.com/apk/res/android"
+	package="com.fiveaces.telemetry"
+	android:versionCode="5"
+	android:versionName="0.5"
+	android:installLocation="internalOnly">
+	
+	<uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36"/>
+	<supports-screens android:largeScreens="true"
+	    android:normalScreens="true"
+	    android:smallScreens="true"
+	    android:anyDensity="true"/>
+	<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+	<application
+		android:name="androidx.multidex.MultiDexApplication"
+		android:enableOnBackInvokedCallback="false"
+		android:icon="@drawable/icon"
+		android:label="telemetry"
+		android:theme="@style/LightTheme">
+		
+		<service
+		    android:name="fr.fiveaces.carapp.B4ACarAppService"
+		    android:exported="true">
+		    <intent-filter>
+		        <action android:name="androidx.car.app.CarAppService"/>
+		        <category android:name="androidx.car.app.category.POI"/>
+		    </intent-filter>
+		</service>
+		<meta-data
+		    android:name="com.google.android.gms.car.application"
+		    android:resource="@xml/automotive_app_desc"/>
+		<meta-data
+		    android:name="androidx.car.app.minCarApiLevel"
+		    android:value="1"/>
+		<meta-data
+		    android:name="b4a.car.module"
+		    android:value="starter"/>
+		<activity
+			android:windowSoftInputMode="stateHidden"
+			android:launchMode="singleTop"
+			android:name=".main"
+			android:label="telemetry"
+			android:screenOrientation="unspecified"
+			android:exported="true">
+			<intent-filter>
+			   <action android:name="android.intent.action.MAIN" />
+			   <category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+			
+		</activity>
+		<service
+			android:name=".starter"
+			android:exported="true">
+		</service>
+		<receiver
+			android:name=".starter$starter_BR"
+			android:exported="true">
+		</receiver>
+	</application>
+</manifest>

@@ -1,9 +1,9 @@
 ### [MakeB4XLib] An application for creating a .b4xlib type library. by T201016
-### 04/28/2023
+### 12/05/2026
 [B4X Forum - B4J - Tutorials](https://www.b4x.com/android/forum/threads/147665/)
 
 Hello,  
-Seminar on the **MakeB4XLib** **application version 1.7**,  
+Seminar on the **MakeB4XLib application version 1.7**,  
 which is a tool for creating libraries of the "B4X Library (.b4xlib)" type.  
   
 In this seminar I will use an example directory structure, namely:  
