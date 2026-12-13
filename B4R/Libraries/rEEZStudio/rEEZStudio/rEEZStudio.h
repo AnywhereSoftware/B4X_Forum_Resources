@@ -3,11 +3,12 @@
 // Brief:       B4R Wrapper & LVGL 9 Bridge for EEZ Studio C/C++ Bindings
 // Description: Initializes LVGL 9, connects display and touch callbacks to rLovyanGFXEx, runs EEZ Studio ui_init()/ui_tick(), and provides generic widget & event helpers.
 // Author:      Robert W.B. Linn (c) 2026 MIT — see LICENSE file.
-// Date:        20261129
+// Date:        20261210
 // DependsOn:   lvgl (v9.x), rLovyanGFXEx, EEZ Studio generated files (ui.h, screens.c, etc.)
 // Hardware:    ESP32-CYD-SUNTON, B4R 4.10 (64 bit), IDE ESP32 Dev Module, Arduino Board Manager ESP32 3.3.12.
 // Changelog:
 // 20261129: v0.40 Initial realease
+// 20261210: v0.43 Initialize with additional LCD driver argument
 //==============================================
 
 #pragma once
@@ -15,7 +16,7 @@
 #include "ui.h"
 
 //~Author: Robert W.B. Linn
-//~Version: 0.41
+//~Version: 0.43
 //~Event: Click (Tag As Int)
 //~Event: ValueChanged (Tag As Int, Value As Int)
 namespace B4R
@@ -34,10 +35,10 @@ namespace B4R
 
 		public:
 			/**
-			* Initializes LVGL 9, registers display/touch/click callbacks, and calls EEZ Studio ui_init().
+			* Initializes LVGL 9, display driver, registers display/touch/click callbacks, and calls EEZ Studio ui_init().
 			* Note: Call lcd.Initialize() BEFORE eez.Initialize().
 			*/
-			void Initialize(SubVoidInt ClickSub, UInt Width, UInt Height);
+			void Initialize(Object* Lcd, SubVoidInt ClickSub, Int Width, Int Height);
 
 			/**
 			* Updates LVGL timers and EEZ Studio UI/flow state. Call inside B4R AddLooper.
@@ -234,6 +235,100 @@ namespace B4R
 			* Sets the border width (in pixels) and 24-bit RGB border color (e.g., lcd.COLOR_RED or 0xFF0000) of an object/panel.
 			*/
 			void SetStyleBorder(ULong Obj, Int Width, ULong Color);
+
+			/**
+			 * Sets the background fill color (24-bit RGB, e.g., lcd.COLOR_DARKGREEN) of an object/panel.
+			 */
+			void SetStyleBgColor(ULong Obj, ULong Color);
+
+			/**
+			 * Sets a vertical background gradient (TopColor -> BottomColor) on an object/panel.
+			 */
+			void SetStyleBgGrad(ULong Obj, ULong TopColor, ULong BottomColor);
+
+			/**
+			 * Sets an outer outline frame (Width, 24-bit RGB Color, and Gap Pad in pixels) for double-border cards.
+			 */
+			void SetStyleOutline(ULong Obj, Int Width, ULong Color, Int Pad);
+
+			/**
+			 * Sets the source of an LVGL Image widget (pass pointer to an EEZ Studio LVGL image descriptor).
+			 */
+			void SetImageSrc(ULong Obj, ULong ImgSrc);
+
+			/**
+			 * Sets a label's text to a built-in LVGL Symbol by ID (0..58), with optional suffix text (e.g., " Connected").
+			 */
+			void SetLabelSymbol(ULong Obj, Byte SymbolId, ArrayByte* Text);
+
+
+			/**
+			 * Built-in LVGL Symbol constants (IDs 0..58) for SetLabelSymbol.
+			 */
+			static const Byte SYM_AUDIO         = 0;
+			static const Byte SYM_VIDEO         = 1;
+			static const Byte SYM_LIST          = 2;
+			static const Byte SYM_OK            = 3;
+			static const Byte SYM_CLOSE         = 4;
+			static const Byte SYM_POWER         = 5;
+			static const Byte SYM_SETTINGS      = 6;
+			static const Byte SYM_HOME          = 7;
+			static const Byte SYM_DOWNLOAD      = 8;
+			static const Byte SYM_DRIVE         = 9;
+			static const Byte SYM_REFRESH       = 10;
+			static const Byte SYM_MUTE          = 11;
+			static const Byte SYM_VOLUME_MID    = 12;
+			static const Byte SYM_VOLUME_MAX    = 13;
+			static const Byte SYM_IMAGE         = 14;
+			static const Byte SYM_TINT          = 15;
+			static const Byte SYM_PREV          = 16;
+			static const Byte SYM_PLAY          = 17;
+			static const Byte SYM_PAUSE         = 18;
+			static const Byte SYM_STOP          = 19;
+			static const Byte SYM_NEXT          = 20;
+			static const Byte SYM_EJECT         = 21;
+			static const Byte SYM_LEFT          = 22;
+			static const Byte SYM_RIGHT         = 23;
+			static const Byte SYM_PLUS          = 24;
+			static const Byte SYM_MINUS         = 25;
+			static const Byte SYM_EYE_OPEN      = 26;
+			static const Byte SYM_EYE_CLOSE     = 27;
+			static const Byte SYM_WARNING       = 28;
+			static const Byte SYM_SHUFFLE       = 29;
+			static const Byte SYM_UP            = 30;
+			static const Byte SYM_DOWN          = 31;
+			static const Byte SYM_LOOP          = 32;
+			static const Byte SYM_DIRECTORY     = 33;
+			static const Byte SYM_UPLOAD        = 34;
+			static const Byte SYM_CALL          = 35;
+			static const Byte SYM_CUT           = 36;
+			static const Byte SYM_COPY          = 37;
+			static const Byte SYM_SAVE          = 38;
+			static const Byte SYM_CHARGE        = 39;
+			static const Byte SYM_PASTE         = 40;
+			static const Byte SYM_BELL          = 41;
+			static const Byte SYM_KEYBOARD      = 42;
+			static const Byte SYM_GPS           = 43;
+			static const Byte SYM_FILE          = 44;
+			static const Byte SYM_WIFI          = 45;
+			static const Byte SYM_BATTERY_FULL  = 46;
+			static const Byte SYM_BATTERY_3     = 47;
+			static const Byte SYM_BATTERY_2     = 48;
+			static const Byte SYM_BATTERY_1     = 49;
+			static const Byte SYM_BATTERY_EMPTY = 50;
+			static const Byte SYM_USB           = 51;
+			static const Byte SYM_BLUETOOTH     = 52;
+			static const Byte SYM_TRASH         = 53;
+			static const Byte SYM_EDIT          = 54;
+			static const Byte SYM_BACKSPACE     = 55;
+			static const Byte SYM_SD_CARD       = 56;
+			static const Byte SYM_NEW_LINE      = 57;
+			static const Byte SYM_DUMMY         = 58;
+
+
+			/**
+			 * CUSTOM WIDGETS see rHMITiles
+			 */
 
 	};
 }

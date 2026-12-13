@@ -1,10 +1,10 @@
 ### YANDEX ADS class by Almora
-### 12/08/2026
+### 12/11/2026
 [B4X Forum - B4A - Tutorials](https://www.b4x.com/android/forum/threads/172732/)
 
 Hi  
   
-Simple and easy-to-use solution for integrating the latest **Yandex Mobile Ads** **SDK 8.7.1** into B4A projects.  
+Simple and easy-to-use solution for integrating the latest **Yandex Mobile Ads** **SDK 8.8.0** into B4A projects.  
   
 It supports all three major ad formats:  
   
@@ -26,10 +26,10 @@ This makes it much easier for everyone to keep their apps up to date with the la
   
   
 > '===== YANDEX ADS SDK 8.x =====  
-> #AdditionalJar: mobileads-8.7.1.aar  
+> #AdditionalJar: mobileads-8.8.0.aar  
 > #AdditionalJar: kotlinx-serialization-core-jvm-1.5.1  
 > #AdditionalJar: kotlinx-serialization-json-jvm-1.5.1  
->   
+> #AdditionalJar: transition-1.7.2.aar  
 > '===== APPMETRICA 8.6.0  
 > #AdditionalJar: analytics-8.6.0.aar  
 > #AdditionalJar: analytics-core-api-8.6.0.aar  
@@ -102,7 +102,7 @@ End Sub
 '—- SDK full —-  
 Sub Ads_SdkReady (Info As String)  
     Sleep(100)  
-    Log("YANDEX: SDK 8.7.1 full")  
+    Log("YANDEX: SDK 8.x.x full")  
     bnr = Ads.CreateBanner("demo-banner-yandex")  
     Dim h As Int = Ads.BannerHeightPx  
     Activity.AddView(bnr, 0, 100%y - h, 100%x, h)  

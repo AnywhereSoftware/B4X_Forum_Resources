@@ -16,7 +16,14 @@ static int32_t touch_x = 0;
 static int32_t touch_y = 0;
 static uint32_t last_touch_ms = 0;
 
+static B4R::B4RLOVYANGFXEX* s_lcd = nullptr;
+
 static void my_disp_flush(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map) {
+	if (!s_lcd) {
+		lv_display_flush_ready(disp);
+		return;
+	}
+
 	uint32_t w = (area->x2 - area->x1 + 1);
 	uint32_t h = (area->y2 - area->y1 + 1);
 
@@ -24,7 +31,7 @@ static void my_disp_flush(lv_display_t *disp, const lv_area_t *area, uint8_t *px
 	arr.data = px_map;
 	arr.length = w * h;
 
-	b4r_main::_lcd->PushImage(area->x1, area->y1, w, h, &arr);
+	s_lcd->PushImage(area->x1, area->y1, w, h, &arr);
 
 	lv_display_flush_ready(disp);
 }
@@ -75,7 +82,10 @@ namespace B4R
 		}
 	}
 
-	void B4REEZStudio::Initialize(SubVoidInt ClickSub, UInt Width, UInt Height) {
+	void B4REEZStudio::Initialize(Object* Lcd, SubVoidInt ClickSub, Int Width, Int Height) {
+
+		s_lcd = Lcd ? (B4R::B4RLOVYANGFXEX*)Lcd->data.PointerField : nullptr;
+		
 		this->ClickSub = ClickSub;
 
 		lv_init();
@@ -340,5 +350,136 @@ namespace B4R
 		lv_obj_set_style_border_color(obj, lv_color_hex((uint32_t)Color), LV_PART_MAIN);
 		lv_obj_set_style_border_opa(obj, LV_OPA_COVER, LV_PART_MAIN);
 	}
+
+	void B4REEZStudio::SetStyleBgColor(ULong Obj, ULong Color) {
+		if (Obj == 0) return;
+		lv_obj_t *obj = (lv_obj_t *)Obj;
+		lv_obj_set_style_bg_color(obj, lv_color_hex((uint32_t)Color), LV_PART_MAIN);
+		lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, LV_PART_MAIN);
+		lv_obj_set_style_bg_grad_dir(obj, LV_GRAD_DIR_NONE, LV_PART_MAIN);
+	}
+
+	void B4REEZStudio::SetStyleBgGrad(ULong Obj, ULong TopColor, ULong BottomColor) {
+		if (Obj == 0) return;
+		lv_obj_t *obj = (lv_obj_t *)Obj;
+		lv_obj_set_style_bg_color(obj, lv_color_hex((uint32_t)TopColor), LV_PART_MAIN);
+		lv_obj_set_style_bg_grad_color(obj, lv_color_hex((uint32_t)BottomColor), LV_PART_MAIN);
+		lv_obj_set_style_bg_grad_dir(obj, LV_GRAD_DIR_VER, LV_PART_MAIN);
+		lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, LV_PART_MAIN);
+	}
+
+	void B4REEZStudio::SetStyleOutline(ULong Obj, Int Width, ULong Color, Int Pad) {
+		if (Obj == 0) return;
+		lv_obj_t *obj = (lv_obj_t *)Obj;
+		lv_obj_set_style_outline_width(obj, Width, LV_PART_MAIN);
+		lv_obj_set_style_outline_color(obj, lv_color_hex((uint32_t)Color), LV_PART_MAIN);
+		lv_obj_set_style_outline_pad(obj, Pad, LV_PART_MAIN);
+		lv_obj_set_style_outline_opa(obj, LV_OPA_COVER, LV_PART_MAIN);
+	}
+
+	void B4REEZStudio::SetImageSrc(ULong Obj, ULong ImgSrc) {
+		if (Obj == 0 || ImgSrc == 0) return;
+		lv_image_set_src((lv_obj_t *)Obj, (const void *)ImgSrc);
+	}
+
+	/**
+	 * Zero Lookup Array as direct switch statement:
+	 * Compiler turns it into a compact jump table in Flash with no separate array variable to maintain.
+	 */
+	void B4REEZStudio::SetLabelSymbol(ULong Obj, Byte SymbolId, ArrayByte* Text) {
+		if (Obj == 0) return;
+		const char* sym = "";
+		switch (SymbolId) {
+			case SYM_AUDIO:         sym = LV_SYMBOL_AUDIO; break;
+			case SYM_VIDEO:         sym = LV_SYMBOL_VIDEO; break;
+			case SYM_LIST:          sym = LV_SYMBOL_LIST; break;
+			case SYM_OK:            sym = LV_SYMBOL_OK; break;
+			case SYM_CLOSE:         sym = LV_SYMBOL_CLOSE; break;
+			case SYM_POWER:         sym = LV_SYMBOL_POWER; break;
+			case SYM_SETTINGS:      sym = LV_SYMBOL_SETTINGS; break;
+			case SYM_HOME:          sym = LV_SYMBOL_HOME; break;
+			case SYM_DOWNLOAD:      sym = LV_SYMBOL_DOWNLOAD; break;
+			case SYM_DRIVE:         sym = LV_SYMBOL_DRIVE; break;
+			case SYM_REFRESH:       sym = LV_SYMBOL_REFRESH; break;
+			case SYM_MUTE:          sym = LV_SYMBOL_MUTE; break;
+			case SYM_VOLUME_MID:    sym = LV_SYMBOL_VOLUME_MID; break;
+			case SYM_VOLUME_MAX:    sym = LV_SYMBOL_VOLUME_MAX; break;
+			case SYM_IMAGE:         sym = LV_SYMBOL_IMAGE; break;
+			case SYM_TINT:          sym = LV_SYMBOL_TINT; break;
+			case SYM_PREV:          sym = LV_SYMBOL_PREV; break;
+			case SYM_PLAY:          sym = LV_SYMBOL_PLAY; break;
+			case SYM_PAUSE:         sym = LV_SYMBOL_PAUSE; break;
+			case SYM_STOP:          sym = LV_SYMBOL_STOP; break;
+			case SYM_NEXT:          sym = LV_SYMBOL_NEXT; break;
+			case SYM_EJECT:         sym = LV_SYMBOL_EJECT; break;
+			case SYM_LEFT:          sym = LV_SYMBOL_LEFT; break;
+			case SYM_RIGHT:         sym = LV_SYMBOL_RIGHT; break;
+			case SYM_PLUS:          sym = LV_SYMBOL_PLUS; break;
+			case SYM_MINUS:         sym = LV_SYMBOL_MINUS; break;
+			case SYM_EYE_OPEN:      sym = LV_SYMBOL_EYE_OPEN; break;
+			case SYM_EYE_CLOSE:     sym = LV_SYMBOL_EYE_CLOSE; break;
+			case SYM_WARNING:       sym = LV_SYMBOL_WARNING; break;
+			case SYM_SHUFFLE:       sym = LV_SYMBOL_SHUFFLE; break;
+			case SYM_UP:            sym = LV_SYMBOL_UP; break;
+			case SYM_DOWN:          sym = LV_SYMBOL_DOWN; break;
+			case SYM_LOOP:          sym = LV_SYMBOL_LOOP; break;
+			case SYM_DIRECTORY:     sym = LV_SYMBOL_DIRECTORY; break;
+			case SYM_UPLOAD:        sym = LV_SYMBOL_UPLOAD; break;
+			case SYM_CALL:          sym = LV_SYMBOL_CALL; break;
+			case SYM_CUT:           sym = LV_SYMBOL_CUT; break;
+			case SYM_COPY:          sym = LV_SYMBOL_COPY; break;
+			case SYM_SAVE:          sym = LV_SYMBOL_SAVE; break;
+			case SYM_CHARGE:        sym = LV_SYMBOL_CHARGE; break;
+			case SYM_PASTE:         sym = LV_SYMBOL_PASTE; break;
+			case SYM_BELL:          sym = LV_SYMBOL_BELL; break;
+			case SYM_KEYBOARD:      sym = LV_SYMBOL_KEYBOARD; break;
+			case SYM_GPS:           sym = LV_SYMBOL_GPS; break;
+			case SYM_FILE:          sym = LV_SYMBOL_FILE; break;
+			case SYM_WIFI:          sym = LV_SYMBOL_WIFI; break;
+			case SYM_BATTERY_FULL:  sym = LV_SYMBOL_BATTERY_FULL; break;
+			case SYM_BATTERY_3:     sym = LV_SYMBOL_BATTERY_3; break;
+			case SYM_BATTERY_2:     sym = LV_SYMBOL_BATTERY_2; break;
+			case SYM_BATTERY_1:     sym = LV_SYMBOL_BATTERY_1; break;
+			case SYM_BATTERY_EMPTY: sym = LV_SYMBOL_BATTERY_EMPTY; break;
+			case SYM_USB:           sym = LV_SYMBOL_USB; break;
+			case SYM_BLUETOOTH:     sym = LV_SYMBOL_BLUETOOTH; break;
+			case SYM_TRASH:         sym = LV_SYMBOL_TRASH; break;
+			case SYM_EDIT:          sym = LV_SYMBOL_EDIT; break;
+			case SYM_BACKSPACE:     sym = LV_SYMBOL_BACKSPACE; break;
+			case SYM_SD_CARD:       sym = LV_SYMBOL_SD_CARD; break;
+			case SYM_NEW_LINE:      sym = LV_SYMBOL_NEW_LINE; break;
+			case SYM_DUMMY:         sym = LV_SYMBOL_DUMMY; break;
+			default: break;
+		}
+		lv_obj_t *target = (lv_obj_t *)Obj;
+		if (!lv_obj_check_type(target, &lv_label_class)) {
+			uint32_t cnt = lv_obj_get_child_count(target);
+			for (uint32_t i = 0; i < cnt; i++) {
+				lv_obj_t *child = lv_obj_get_child(target, i);
+				if (lv_obj_check_type(child, &lv_label_class)) {
+					target = child;
+					break;
+				}
+			}
+			if (!lv_obj_check_type(target, &lv_label_class)) return;
+		}
+		char buf[96];
+		size_t symLen = strlen(sym);
+		size_t txtLen = (Text != NULL && Text->length > 0) ? (size_t)Text->length : 0;
+		if (symLen + txtLen >= sizeof(buf)) {
+			txtLen = sizeof(buf) - symLen - 1;
+		}
+		memcpy(buf, sym, symLen);
+		if (txtLen > 0) {
+			memcpy(buf + symLen, Text->data, txtLen);
+		}
+		buf[symLen + txtLen] = '\0';
+		lv_label_set_text(target, buf);
+
+	}
+
+	/**
+	 * CUSTOM WIDGETS see rHMITiles
+	 */
 
 }

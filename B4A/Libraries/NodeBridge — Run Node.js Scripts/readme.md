@@ -4,7 +4,7 @@
 
 Hi everyone,  
   
-in reference to My wish which was had no response, I've wrapped up a small library that lets B4J drive Node.js directly — spawn scripts, install npm packages on the fly, stream stdout/stderr line-by-line, and pass structured payloads into the JS side. No sockets, no HTTP, no daemon: just jShell running node (and npm) as child processes in a working directory you control.  
+in reference to [My wish](https://www.b4x.com/android/forum/threads/b4j-nodejsbridge.170737/) which was had no response, I've wrapped up a small library that lets B4J drive Node.js directly — spawn scripts, install npm packages on the fly, stream stdout/stderr line-by-line, and pass structured payloads into the JS side. No sockets, no HTTP, no daemon: just jShell running node (and npm) as child processes in a working directory you control.  
   
 What it does:  
   

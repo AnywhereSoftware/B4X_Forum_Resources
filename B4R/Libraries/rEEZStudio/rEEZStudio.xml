@@ -9,30 +9,35 @@
  Brief:       B4R Wrapper &amp; LVGL 9 Bridge for EEZ Studio C/C++ Bindings
  Description: Initializes LVGL 9, connects display and touch callbacks to rLovyanGFXEx, runs EEZ Studio ui_init()/ui_tick(), and provides generic widget &amp; event helpers.
  Author:      Robert W.B. Linn (c) 2026 MIT — see LICENSE file.
- Date:        20261129
+ Date:        20261210
  DependsOn:   lvgl (v9.x), rLovyanGFXEx, EEZ Studio generated files (ui.h, screens.c, etc.)
  Hardware:    ESP32-CYD-SUNTON, B4R 4.10 (64 bit), IDE ESP32 Dev Module, Arduino Board Manager ESP32 3.3.12.
  Changelog:
  20261129: v0.40 Initial realease
+ 20261210: v0.43 Initialize with additional LCD driver argument
 ==============================================</comment>
         <event>Click (Tag As Int)</event>
         <event>ValueChanged (Tag As Int, Value As Int)</event>
         <method>
             <name DesignerName="Initialize">Initialize</name>
-            <comment>Initializes LVGL 9, registers display/touch/click callbacks, and calls EEZ Studio ui_init().
+            <comment>Initializes LVGL 9, display driver, registers display/touch/click callbacks, and calls EEZ Studio ui_init().
 Note: Call lcd.Initialize() BEFORE eez.Initialize().</comment>
             <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Lcd</name>
+                <type>B4R::Object*</type>
+            </parameter>
             <parameter>
                 <name>ClickSub</name>
                 <type>SubVoidInt</type>
             </parameter>
             <parameter>
                 <name>Width</name>
-                <type>UInt</type>
+                <type>Int</type>
             </parameter>
             <parameter>
                 <name>Height</name>
-                <type>UInt</type>
+                <type>Int</type>
             </parameter>
         </method>
         <method>
@@ -539,7 +544,325 @@ NeedleLength is the distance in pixels from the center (use negative value to sh
                 <type>ULong</type>
             </parameter>
         </method>
+        <method>
+            <name DesignerName="SetStyleBgColor">SetStyleBgColor</name>
+            <comment>Sets the background fill color (24-bit RGB, e.g., lcd.COLOR_DARKGREEN) of an object/panel.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Color</name>
+                <type>ULong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetStyleBgGrad">SetStyleBgGrad</name>
+            <comment>Sets a vertical background gradient (TopColor -&gt; BottomColor) on an object/panel.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>TopColor</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>BottomColor</name>
+                <type>ULong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetStyleOutline">SetStyleOutline</name>
+            <comment>Sets an outer outline frame (Width, 24-bit RGB Color, and Gap Pad in pixels) for double-border cards.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Width</name>
+                <type>Int</type>
+            </parameter>
+            <parameter>
+                <name>Color</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>Pad</name>
+                <type>Int</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetImageSrc">SetImageSrc</name>
+            <comment>Sets the source of an LVGL Image widget (pass pointer to an EEZ Studio LVGL image descriptor).</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>ImgSrc</name>
+                <type>ULong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="SetLabelSymbol">SetLabelSymbol</name>
+            <comment>Sets a label's text to a built-in LVGL Symbol by ID (0..58), with optional suffix text (e.g., " Connected").</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>Obj</name>
+                <type>ULong</type>
+            </parameter>
+            <parameter>
+                <name>SymbolId</name>
+                <type>Byte</type>
+            </parameter>
+            <parameter>
+                <name>Text</name>
+                <type>Byte[]</type>
+            </parameter>
+        </method>
+        <field>
+            <name DesignerName="SYM_AUDIO">SYM_AUDIO</name>
+            <comment>Built-in LVGL Symbol constants (IDs 0..58) for SetLabelSymbol.</comment>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_VIDEO">SYM_VIDEO</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_LIST">SYM_LIST</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_OK">SYM_OK</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_CLOSE">SYM_CLOSE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_POWER">SYM_POWER</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_SETTINGS">SYM_SETTINGS</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_HOME">SYM_HOME</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_DOWNLOAD">SYM_DOWNLOAD</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_DRIVE">SYM_DRIVE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_REFRESH">SYM_REFRESH</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_MUTE">SYM_MUTE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_VOLUME_MID">SYM_VOLUME_MID</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_VOLUME_MAX">SYM_VOLUME_MAX</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_IMAGE">SYM_IMAGE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_TINT">SYM_TINT</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_PREV">SYM_PREV</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_PLAY">SYM_PLAY</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_PAUSE">SYM_PAUSE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_STOP">SYM_STOP</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_NEXT">SYM_NEXT</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_EJECT">SYM_EJECT</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_LEFT">SYM_LEFT</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_RIGHT">SYM_RIGHT</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_PLUS">SYM_PLUS</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_MINUS">SYM_MINUS</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_EYE_OPEN">SYM_EYE_OPEN</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_EYE_CLOSE">SYM_EYE_CLOSE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_WARNING">SYM_WARNING</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_SHUFFLE">SYM_SHUFFLE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_UP">SYM_UP</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_DOWN">SYM_DOWN</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_LOOP">SYM_LOOP</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_DIRECTORY">SYM_DIRECTORY</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_UPLOAD">SYM_UPLOAD</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_CALL">SYM_CALL</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_CUT">SYM_CUT</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_COPY">SYM_COPY</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_SAVE">SYM_SAVE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_CHARGE">SYM_CHARGE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_PASTE">SYM_PASTE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_BELL">SYM_BELL</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_KEYBOARD">SYM_KEYBOARD</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_GPS">SYM_GPS</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_FILE">SYM_FILE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_WIFI">SYM_WIFI</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_BATTERY_FULL">SYM_BATTERY_FULL</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_BATTERY_3">SYM_BATTERY_3</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_BATTERY_2">SYM_BATTERY_2</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_BATTERY_1">SYM_BATTERY_1</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_BATTERY_EMPTY">SYM_BATTERY_EMPTY</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_USB">SYM_USB</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_BLUETOOTH">SYM_BLUETOOTH</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_TRASH">SYM_TRASH</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_EDIT">SYM_EDIT</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_BACKSPACE">SYM_BACKSPACE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_SD_CARD">SYM_SD_CARD</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_NEW_LINE">SYM_NEW_LINE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_DUMMY">SYM_DUMMY</name>
+            <returntype>Byte</returntype>
+        </field>
     </class>
-    <version>0.41</version>
+    <version>0.43</version>
     <author>Robert W.B. Linn</author>
 </root>

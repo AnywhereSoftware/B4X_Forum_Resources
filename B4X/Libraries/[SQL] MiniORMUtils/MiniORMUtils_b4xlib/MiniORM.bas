@@ -5,7 +5,7 @@ Type=Class
 Version=10.5
 @EndOfDesignText@
 ' Mini Object-Relational Mapper (ORM) class
-' Version 6.04
+' Version 6.10
 Sub Class_Globals
 	Private mSQL 					As SQL
 	Private mID 					As Int
@@ -72,8 +72,8 @@ Sub Class_Globals
 	Public Const MYSQL 				As String = "MySQL"
 	Public Const SQLITE 			As String = "SQLite"
 	Public Const MARIADB 			As String = "MariaDB"
-	Public Const COLOR_RED 			As Int = 0xffff0000 '-65536
-	Public Const COLOR_BLUE 		As Int = 0xff0000ff '-16776961
+	Public Const COLOR_RED 			As Int = 0xFFFF0000 '-65536
+	Public Const COLOR_BLUE 		As Int = 0xFF0000FF '-16776961
 	Type ORMTable (ResultSet As ResultSet, Columns As List, Rows As List, Results As List, First As Map, Last As Map, RowCount As Int) ' Columns = list of keys, Rows = list of values, Results = list of maps
 	Type ORMJoin (Modifier As String, Target As String, Criteria As List)
 	Type ORMDefaults (NotNull As List)
@@ -89,6 +89,7 @@ Sub Class_Globals
 	JdbcUrl As String, _
 	User As String, _
 	Password As String, _
+	SQLitePassword As String, _
 	JournalMode As String, _
 	MaxPoolSize As Int)
 End Sub
@@ -133,6 +134,19 @@ Public Sub Initialize
 	setDbType(SQLITE) ' Default
 End Sub
 
+' Build JDBC URL for SQLCipher (B4J)
+Private Sub GetSQLiteJdbcUrl As String
+	Dim path As String = mSettings.DBDir.Replace("\", "/")
+	If path.EndsWith("/") = False Then path = path & "/"
+	path = path & mSettings.DBFile
+	Dim url As String = "jdbc:sqlite:file:" & path
+	If mSettings.SQLitePassword <> "" Then
+		url = url & "?cipher=sqlcipher&legacy=4&kdf_iter=256000&key=" & mSettings.SQLitePassword
+		LogColor($"SQLCipher"$, COLOR_BLUE)
+	End If
+	Return url
+End Sub
+
 Private Sub SetDefaultDir
 	If mSettings.DBDir = "" Then
 		#If B4J
@@ -153,9 +167,23 @@ Public Sub CreateSQLite As Boolean
 	Try
 		SetDefaultDir
 		#If B4J
-		mSQL.InitializeSQLite(mSettings.DBDir, mSettings.DBFile, True)
+		If mSettings.SQLitePassword <> "" Then
+			mSQL.Initialize("org.sqlite.JDBC", GetSQLiteJdbcUrl)
+		Else
+			mSQL.InitializeSQLite(mSettings.DBDir, mSettings.DBFile, True)
+		End If
 		#Else
-		mSQL.Initialize(mSettings.DBDir, mSettings.DBFile, True)
+			#If B4A
+			If mSettings.SQLitePassword <> "" Then
+				Dim scCreate As SQLCipher
+				scCreate.Initialize(mSettings.DBDir, mSettings.DBFile, True, mSettings.SQLitePassword, "")
+				mSQL = scCreate
+			Else
+				mSQL.Initialize(mSettings.DBDir, mSettings.DBFile, True)
+			End If
+			#Else
+			mSQL.Initialize(mSettings.DBDir, mSettings.DBFile, True)
+			#End If
 		#End If
 		If mJournalMode.EqualsIgnoreCase("WAL") Then
 			mSQL.ExecQuerySingleResult("PRAGMA journal_mode = wal")
@@ -274,16 +302,31 @@ End Sub
 
 ' Open database connection
 Public Sub Open As SQL
+	If Opened Then Return mSQL
+	SetDefaultDir
 	#If B4J
 	Select mDbType
 		Case SQLITE
-			If mSQL.IsInitialized Then Return mSQL
-			mSQL.InitializeSQLite(mSettings.DBDir, mSettings.DBFile, False)
+			If mSettings.SQLitePassword <> "" Then
+				mSQL.Initialize("org.sqlite.JDBC", GetSQLiteJdbcUrl)
+			Else
+				mSQL.InitializeSQLite(mSettings.DBDir, mSettings.DBFile, False)
+			End If
 		Case MYSQL, MARIADB
 			mSQL = mConnectionPool.GetConnection
 	End Select
 	#Else
-	mSQL.Initialize(mSettings.DBDir, mSettings.DBFile, False)
+		#If B4A
+		If mSettings.SQLitePassword <> "" And mDbType = SQLITE Then
+			Dim scOpen As SQLCipher
+			scOpen.Initialize(mSettings.DBDir, mSettings.DBFile, False, mSettings.SQLitePassword, "")
+			mSQL = scOpen
+		Else
+			mSQL.Initialize(mSettings.DBDir, mSettings.DBFile, False)
+		End If
+		#Else
+		mSQL.Initialize(mSettings.DBDir, mSettings.DBFile, False)
+		#End If
 	#End If
 	Return mSQL
 End Sub
@@ -298,7 +341,11 @@ Public Sub OpenAsync As ResumableSub
 				Wait For Pool_ConnectionReady (DB1 As SQL)
 				mSQL = DB1
 			Case SQLITE
-				mSQL.InitializeAsync("DB", mSettings.Driver, mSettings.JdbcUrl, "", "")
+				If mSettings.SQLitePassword <> "" Then
+					mSQL.InitializeAsync("DB", "org.sqlite.JDBC", GetSQLiteJdbcUrl, "", "")
+				Else
+					mSQL.InitializeAsync("DB", mSettings.Driver, mSettings.JdbcUrl, "", "")
+				End If
 				Wait For DB_Ready (Success As Boolean)
 				If Success = False Then
 					LogColor(LastException.Message, COLOR_RED)
@@ -517,6 +564,24 @@ End Sub
 
 Public Sub getSettings As MiniORMSettings
 	Return mSettings
+End Sub
+
+' Set SQLite encryption password (SQLCipher). Empty string means unencrypted.
+Public Sub setSQLitePassword (Password As String)
+	mSettings.SQLitePassword = Password
+End Sub
+
+Public Sub getSQLitePassword As String
+	Return mSettings.SQLitePassword
+End Sub
+
+' Alias for compatibility with SQLCipher examples
+Public Sub setPassword (Password As String)
+	setSQLitePassword(Password)
+End Sub
+
+Public Sub getPassword As String
+	Return getSQLitePassword
 End Sub
 
 Public Sub setSQL (SQL As SQL)

@@ -2,7 +2,7 @@
 
 **rEEZStudio** is an open-source B4R wrapper library that connects EEZ Studio (visual LVGL 9 C/C++ UI designer) with B4R (Basic4Arduino) and tested with an Sunton ESP32 2.8" Cheap Yellow Display (CYD) (ESP32-2432S028).
 
-Version: rEEZStudio v0.41 built 20261130.
+Version: rEEZStudio v0.43 built 20261210.
 
 ## Purpose
 
@@ -104,7 +104,7 @@ Abbreviation `B4RAddLib` for your `B4R Additional Libraries` folder.
 
 ### Core Lifecycle & Input
 
-- Initialize(ClickSub As SubVoidInt, Width As UInt, Height As UInt)
+- Initialize(lcd as Object, ClickSub As SubVoidInt, Width As UInt, Height As UInt)
 Initializes LVGL (lv_init()), binds millis as the LVGL tick source, allocates the RGB565 draw buffer (Width × 20 × 2 bytes), registers the Width × Height display flush callback (b4r_main::_lcd->PushImage), creates the LV_INDEV_TYPE_POINTER touch driver, and initializes the EEZ Studio UI (ui_init()).
 - Tick()
 Must be called continuously via AddLooper. Executes lv_timer_handler() and EEZ Studio's ui_tick().
@@ -188,17 +188,20 @@ Initialize the display, LVGL, and EEZ Studio within AppStart, map C object point
 
 ## Changelog
 
+### v0.43 (2026-12-10)
+- NEW: Initialize with additional LCD driver argument
+
 ### v0.41 (2026-11-30)
-- **Added:** `SetStyleRadius(Obj, Radius)` to configure corner radius across `MAIN`, `INDICATOR`, and `KNOB` parts (e.g., `0` for rectangular sliders).
-- **Added:** `SetStyleBorder(Obj, Width, Color)` to dynamically update panel/widget border width and color at runtime.
-- **Added:** `CYDSolarInfo` 3-page example project with zero-`JoinStrings` telemetry formatting and threshold-based color alerts.
-- **Verified:** Full compatibility with B4R 4.20 (64-bit), Arduino ESP32 Core 4.0.0, `LovyanGFX` 1.3.1, and `LVGL` 9.6.0 (`LV_USE_TFT_ESPI 0`).
-- **Docs:** Added ESP32 SRAM/Flash memory footprint guide and `rLovyanGFXEx` `lcd.COLOR_*` panel color-order note.
+- NEW: `SetStyleRadius(Obj, Radius)` to configure corner radius across `MAIN`, `INDICATOR`, and `KNOB` parts (e.g., `0` for rectangular sliders).
+- NEW: `SetStyleBorder(Obj, Width, Color)` to dynamically update panel/widget border width and color at runtime.
+- NEW: `CYDSolarInfo` 3-page example project with zero-`JoinStrings` telemetry formatting and threshold-based color alerts.
+- NEW: Documentation added ESP32 SRAM/Flash memory footprint guide and `rLovyanGFXEx` `lcd.COLOR_*` panel color-order note.
+- UPD: Full compatibility with B4R 4.20 (64-bit), Arduino ESP32 Core 4.0.0, `LovyanGFX` 1.3.1, and `LVGL` 9.6.0 (`LV_USE_TFT_ESPI 0`).
 
 ### v0.40 (2026-11-29)
-- **Added:** `SetLedOn`, `SetLedBrightness`, `SetLedColor`, `SetSpinboxValue`, `GetSpinboxValue`, `SpinboxIncrement`, `SpinboxDecrement`, `SetTextareaText`, `GetTextareaText`, `SetKeyboardTextarea`, `AddChartSeries`, `SetChartNextValue`, and `SetTabActive`.
-- **Updated:** `RegisterValueChanged` extended to support Spinboxes, Dropdowns, Rollers, Switches, Checkboxes, and Toggle Buttons.
-- **Added:** `CYDWidgetShowcase` 5-page full widget showcase example.
+- NEW: `SetLedOn`, `SetLedBrightness`, `SetLedColor`, `SetSpinboxValue`, `GetSpinboxValue`, `SpinboxIncrement`, `SpinboxDecrement`, `SetTextareaText`, `GetTextareaText`, `SetKeyboardTextarea`, `AddChartSeries`, `SetChartNextValue`, and `SetTabActive`.
+- UPD: `RegisterValueChanged` extended to support Spinboxes, Dropdowns, Rollers, Switches, Checkboxes, and Toggle Buttons.
+- NEW: `CYDWidgetShowcase` 5-page full widget showcase example.
 
 ---
 

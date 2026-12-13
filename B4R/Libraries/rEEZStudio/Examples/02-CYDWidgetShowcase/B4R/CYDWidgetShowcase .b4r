@@ -31,11 +31,13 @@ Version=4.2
 
 Sub Process_Globals
 	Public Serial1 As Serial
+	
 	Private eez As EEZStudio
 	Private lcd As LovyanGFXEx
 
 	' EEZStudio Widgets
 	' Page 1: Buttons & Toggles
+	Private scrMain As ULong 'ignore
 	Private lblP1Title, btnP1Click, btnP1Toggle, swP1Test, ckhP1Test, btnP1Next As ULong 'ignore
 	' Page 2: Sliders, Bar, LED & Arc
 	Private btnP2Prev, lblP2Title, sldP2Val, barP2Val, ledP2Status, arcP2Val, btnP2Next As ULong 'ignore
@@ -61,7 +63,8 @@ Private Sub AppStart
 	lcd.Brightness = 255
 	
 	' 2. Initialize LVGL + EEZ Studio UI
-	eez.Initialize("EEZ_Click", 320, 240)
+	eez.Initialize(lcd, "EEZ_Click", 320, 240)
+
 	AddLooper("LoopEEZ")
 	
 	' 3. Map EEZ Studio C object pointers to B4R ULong variables once
@@ -103,6 +106,13 @@ Private Sub AppStart
 	serP4Temp = eez.AddChartSeries(chtP4Sensor, 0xFF3300)
 	' Page 5: Textarea & Keyboard
 	eez.SetKeyboardTextarea(kbP5Keys, taP5Input)
+	
+	' Styling
+	' Solid dark slate background
+	eez.SetStyleBgColor(scrMain, lcd.COLOR_BLACK)
+	' Or vertical gradient background (e.g. Dark Navy -> Black)
+	' eez.SetStyleBgGrad(scrMain, 0x1E293B, 0x020617)
+	eez.SetLabelSymbol(btnP2Prev, eez.SYM_LEFT, "".GetBytes)
 End Sub
 
 ' Looper updating LVGL timers and EEZ Studio UI state
@@ -156,6 +166,7 @@ End Sub
 ' --- OBJECT POINTER MAPPING ---
 #If C
 void MapObjects(B4R::Object* o) {
+	b4r_main::_scrmain = (ULong)objects.main;
 	b4r_main::_lblp1title = (ULong)objects.lbl_p1_title;
 	b4r_main::_btnp1click = (ULong)objects.btn_p1_click;
 	b4r_main::_btnp1toggle = (ULong)objects.btn_p1_toggle;
