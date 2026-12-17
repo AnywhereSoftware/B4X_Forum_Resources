@@ -1,5 +1,5 @@
 ###  B4XCollections - More collections by Erel
-### 11/25/2026
+### 12/15/2026
 [B4X Forum - B4X - Libraries](https://www.b4x.com/android/forum/threads/101071/)
 
 B4XCollections is a b4x lib. It adds several cross platform collections.  
@@ -95,6 +95,7 @@ A: <https://www.b4x.com/android/forum/threads/new-feature-b4x-lib-a-new-type-of-
   
 **Updates**  
   
+V1.22 - B4XStrUtils: <https://www.b4x.com/android/forum/threads/b4x-safer-and-more-robust-version-of-string-substring.172658/#content> and B4XFileUtils.DetectOS.  
 V1.20 - B4XFileUtils: <https://www.b4x.com/android/forum/threads/b4x-b4xfileutils-cross-platform-file-related-methods.172668/>  
 V1.15 - New new helper methods: EmptyList, EmptyMap, MergeMaps, MergeLists, CreateList, CopyOnWriteMap and CopyOnWriteList. Explained here: <https://www.b4x.com/android/forum/threads/new-b4xcollections-helper-methods.168126/post-1030423>  
 V1.13 - New B4XSortComparator class: <https://www.b4x.com/android/forum/threads/b4x-sophisticated-sorting-with-b4xcomparatorsort.139006/>  

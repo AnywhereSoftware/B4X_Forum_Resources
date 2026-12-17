@@ -10,6 +10,7 @@ Sub Process_Globals
 	Private NioPathEmptyArgs() As String
 	Private NioPathEmptyLinkOptions As JavaObject
 	#End If
+	Public Const OS_WINDOWS = "windows", OS_MAC = "mac", OS_LINUX = "linux", OS_ANDROID = "android", OS_IOS = "ios" As String
 End Sub
 
 'Replaces the file extension or adds one if the filename has none, preserving the directory prefix.
@@ -186,3 +187,18 @@ End Sub
    		[NSException raise:@"" format:@"Failed to rename %@ to %@: %@, source, target, error"];
 }
 #end if
+
+'Returns one of the OS constants.
+'On B4J, unrecognized OS names fall back to OS_LINUX.
+Public Sub DetectOS As String
+	#if B4J
+	Dim OSName As String = GetSystemProperty("os.name", "").ToLowerCase
+	If OSName.StartsWith("windows") Then Return OS_WINDOWS
+	If OSName.StartsWith("mac") Or OSName = "darwin" Then Return OS_MAC
+	Return OS_LINUX
+	#else if B4A
+	Return OS_ANDROID
+	#Else If B4i
+	Return OS_IOS
+	#End If
+End Sub
