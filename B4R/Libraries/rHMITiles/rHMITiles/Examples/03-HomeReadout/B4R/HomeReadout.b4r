@@ -1,0 +1,222 @@
+﻿Build1=Default,B4RDev,HU2_DISABLE_LOGS
+Group=Default Group
+Library1=rcore
+Library2=resp8266wifi
+Library3=rhmitiles
+Library4=rlovyangfxex
+Library5=rrandomaccessfile
+Library6=reezstudio
+Module1=HMITiles
+Module2=HttpJob
+NumberOfFiles=0
+NumberOfLibraries=6
+NumberOfModules=2
+Version=4.2
+@EndOfDesignText@
+'=============================================================================
+' File:			SolarInfo.b4r
+' Date: 		See globals VERSION
+' Author:		Robert W.B. Linn
+' Brief:		Request entity values from Home Assistant via REST API (/api/template).
+' Hardware:		ESP32-Wrover Kit.
+' Software:		B4R 4.20 (64 bit), Arduino-CLI 1.2.2, JDK 14, ESP32 Board Manager.
+' Description:	Connects to WiFi and sends an HTTP POST request with a Jinja2 template payload
+'				to Home Assistant (/api/template) using Bearer token authentication.
+'				Parses the comma-separated sensor response into global variables.
+'				Notes:
+'				- Requires #StackBufferSize >= 2000 in Main to avoid stack overflow.
+'				- Requires increasing requestCache size in HttpJob.bas (e.g. 2048 bytes) to hold headers + template payload.
+'				- rHttpUtils2 does not support concurrent requests; wait for JobDone before next request.
+' Wiring:		Not used (WiFi only).
+' Refs:			rHttpUtils2 / HttpJob: https://www.b4x.com/android/forum/threads/module-rhttputils2-http-client.74785/
+'				Home Assistant REST API: https://home-assistant.io
+'=============================================================================
+
+#Region Project Attributes
+	#AutoFlushLogs: True
+	#CheckArrayBounds: True
+	#StackBufferSize: 4096
+	#DefineExtra: #define ESP32_320480_FREENOVE
+#End Region
+
+Sub Process_Globals
+	Public VERSION 						As String = "SolarInfo v20261216"
+
+	' Communication
+	Public SerialLine As Serial
+
+	' WiFi
+	Private SSID						As String = "***"
+	Private PASSWORD 					As String = "***"
+	Private WiFi As ESP8266WiFi
+	Private WiFiConnected As Boolean
+
+	' HomeAssistant
+	Private HA_URL 						As String = "http://ha-ip:8123/api/template"
+	Private HA_TOKEN 					As String = "***"
+	' The RESP-API request sends a post request with a Jinja2 structural schema. Payload request Use double quotes ("") for valid JSON
+	Dim HA_PAYLOAD 						As String = "{""template"": ""{% set s = ['power_from_solar','power_to_house','power_to_grid','power_from_grid','power_to_battery','power_from_battery','power_battery_charge_state'] %}{% for x in s %}{{ states('sensor.' ~ x) }},{% endfor %}{{ states('sensor.power_per_year')|float(0)|round(0) }},{{ states('sensor.gas_per_year_kwh')|float(0)|round(0) }},{{ states('sensor.water_meter_per_year')|float(0)|round(0) }},{{ now().strftime('%Y%m%d,%H%M') }}""}"
+
+	' Data
+	' Set index for the fields
+	' HA entities data set by ParseHAResponse (#12)
+	' Private FIELD_COUNT As Byte = 12
+	Private Const IDX_POWER_FROM_SOLAR As Int = 0
+	Private Const IDX_POWER_TO_HOUSE As Int = 1
+	Private Const IDX_POWER_TO_GRID As Int = 2
+	Private Const IDX_POWER_FROM_GRID As Int = 3
+	Private Const IDX_POWER_TO_BAT As Int = 4			'ignore
+	Private Const IDX_POWER_FROM_BAT As Int = 5			'ignore
+	Private Const IDX_BAT_SOC As Int = 6
+	Private Const IDX_DATE As Int = 10   				' e.g. 20261210
+	Private Const IDX_TIME As Int = 11   				' e.g. 1026 (HHMM)
+
+	' Sample Timer
+	Private Sampler As Timer
+	Private SAMPLER_INTERVAL As ULong = 60000	'ms
+
+	' Helper
+	Private bc As ByteConverter
+End Sub
+
+Private Sub AppStart
+	' Init serialline
+	SerialLine.Initialize(115200)				'921600
+	Log(CRLF, "[AppStart]", VERSION)
+
+	' Initialize the HMITiles
+	HMITiles.Initialize()
+
+	' Init the simulator but do not start as need to connect to the network first
+	Sampler.Initialize("Sampler_Tick", SAMPLER_INTERVAL)
+	Sampler.Enabled = False
+	
+	' Connect to the network
+	WiFiConnected = ConnectToNetwork
+
+	' Init MQTT if connected to the network
+	If WiFiConnected Then
+		Sampler.Enabled = True
+		Sampler_Tick
+	End If
+
+	Log("[AppStart] Done")
+End Sub
+
+#Region Sampler
+Sub Sampler_Tick
+	If WiFiConnected = False Then Return
+	HTTPHARequest
+End Sub
+#End Region
+
+#Region Network
+' Connect to the network using ethernet
+' Return Boolean
+Public Sub ConnectToNetwork As Boolean
+	'Check if wifi connected
+	If WiFi.Connect2(SSID, PASSWORD) Then
+		Log("[ConnectToNetwork][OK] ip=", WiFi.LocalIp)
+		Return True
+	Else
+		Log("[ConnectToNetwork][ERROR] Can not connect to the network.")
+		Return False
+	End If
+End Sub
+#End Region
+
+#Region HTTP
+' FetchData
+' Unified network polling sub leveraging inline Resumable Sub syntax.
+' A REST-API POST request with Jinja2 templae is sent to the HA server.
+' The HA responds with a CSV string which is parsed to update the HMITilesIO tiles.
+
+Private Sub HTTPHARequest
+	' Log("[HTTPHARequest] Initiated")
+
+	HttpJob.Initialize("hajob", False)
+	HttpJob.ResponseTimeout = 10000
+
+	' Pass auth as a String, not Bytes
+	Dim auth As String = JoinStrings(Array As String("Bearer ", HA_TOKEN))
+	HttpJob.AddHeader("Authorization", auth)
+	HttpJob.AddHeader("Content-Type", "application/json")
+
+	Log("StackBufferUsage: ", StackBufferUsage)
+	HttpJob.Post(HA_URL, HA_PAYLOAD.GetBytes)
+	Log("[HTTPHARequest] Posted...")
+End Sub
+
+Public Sub JobDone(Job As JobResult)
+	'Log("*******************************")
+	'Log("[JobDone] jobname=", Job.JobName)
+	If Job.Success Then
+		UpdateHMI(Job.Response)
+	Else
+		Log("[JobDone][E] ", Job.ErrorMessage)
+		Log("[JobDone][E] ", Job.Status)
+	End If
+End Sub
+#End Region
+
+#Region HMITiles
+' UpdateHMITiles
+' Set the value and state of the several HMITiles.
+' Example data CSV string with 12 fields
+' 0,109,0,109,0,0,0,336,14559,42,20261210,1023
+Private Sub UpdateHMI(data() As Byte)
+	Log("[UpdateHMI] response=", bc.SubString2(data, 0, Min(200, data.Length))) 'truncate to 200 characters
+
+	' Value Buffer to update the hMITiles values
+	Dim idx As Int = 0
+	' Split Response by ","
+	For Each s() As Byte In bc.Split(data, ",")
+		Dim valStr As String = bc.StringFromBytes(bc.Trim(s))
+		Dim value As Double = 0
+		If IsNumber(valStr) Then value = valStr
+		' Dim val() As Byte = NumberFormat(value, 1, 0).GetBytes
+		
+		Select idx
+			Case IDX_POWER_FROM_SOLAR:
+				HMITiles.SetReadOutValue(HMITiles.P1HroSolar, NumberFormat(value, 1, 0))
+			Case IDX_POWER_TO_HOUSE:
+				HMITiles.SetReadOutValue(HMITiles.P1HroHouse, NumberFormat(value, 1, 0))
+			Case IDX_POWER_TO_GRID:
+				If value > 0 Then
+					HMITiles.SetReadOutValue(HMITiles.P1HroGrid , NumberFormat(value, 1, 0))
+					HMITiles.SetReadOutStyle(HMITiles.P1HroGrid, HMITiles.hmi.COLOR_BORDER, HMITiles.hmi.SYM_PLUS)
+				End If
+			Case IDX_POWER_FROM_GRID:
+				If value >= 0 Then
+					HMITiles.SetReadOutValue(HMITiles.P1HroGrid, NumberFormat(value, 1, 0))
+					HMITiles.SetReadOutStyle(HMITiles.P1HroGrid, HMITiles.hmi.COLOR_ALARM, HMITiles.hmi.SYM_MINUS)
+				End If
+'			Case IDX_POWER_TO_BAT:
+'				HMITiles.SetP1HroBattery(NumberFormat(value, 1, 0))
+'			Case IDX_POWER_FROM_BAT:
+'				hmi.SensorReadoutSetValue(P1SroPowerfrombattery, NumberFormat(value, 1, 0).GetBytes)
+			Case IDX_BAT_SOC:
+				HMITiles.SetReadOutValue(HMITiles.P1HroBattery, NumberFormat(value, 1, 0))
+				If value <= 5 Then
+					HMITiles.SetReadOutStyle(HMITiles.P1HroBattery, HMITiles.hmi.COLOR_ALARM, HMITiles.hmi.SYM_BATTERY_EMPTY)
+				Else If value <= 25 Then
+					HMITiles.SetReadOutStyle(HMITiles.P1HroBattery, HMITiles.hmi.COLOR_BORDER, HMITiles.hmi.SYM_BATTERY_1)
+				Else If value <= 50 Then
+					HMITiles.SetReadOutStyle(HMITiles.P1HroBattery, HMITiles.hmi.COLOR_BORDER, HMITiles.hmi.SYM_BATTERY_2)
+				Else If value <= 75 Then
+					HMITiles.SetReadOutStyle(HMITiles.P1HroBattery, HMITiles.hmi.COLOR_BORDER, HMITiles.hmi.SYM_BATTERY_3)
+				Else If value <= 100 Then
+					HMITiles.SetReadOutStyle(HMITiles.P1HroBattery, HMITiles.hmi.COLOR_BORDER, HMITiles.hmi.SYM_BATTERY_1)
+				End If
+			Case IDX_DATE:
+				HMITiles.SetLabel(HMITiles.P1LblDate, valStr)
+			Case IDX_TIME:
+				HMITiles.SetLabel(HMITiles.P1LblTime, valStr)
+		End Select
+		
+		idx = idx + 1
+	Next
+End Sub
+
+#End Region
+

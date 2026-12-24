@@ -4,9 +4,8 @@ Library1=rcore
 Library2=reezstudio
 Library3=rhmitiles
 Library4=rlovyangfxex
-Library5=rrandomaccessfile
 NumberOfFiles=0
-NumberOfLibraries=5
+NumberOfLibraries=4
 NumberOfModules=0
 Version=4.2
 @EndOfDesignText@
@@ -15,7 +14,7 @@ Version=4.2
 #Region Project Attributes
 	#AutoFlushLogs: True
 	#CheckArrayBounds: True
-	#StackBufferSize: 1000
+	#StackBufferSize: 8192
 	#DefineExtra: #define ESP32_2432S028
 #End Region
 
@@ -43,15 +42,19 @@ Sub Process_Globals
 	Private Const SCREEN_ID_DEMO_LIST_BOX As Int = 9
 	Private Const SCREEN_ID_DEMO_ALARM_BANNER As Int = 10
 	Private Const SCREEN_ID_DEMO_SLIDER_CARD As Int = 11
+	Private Const SCREEN_ID_DEMO_HOME_READOUT As Int = 12
 	
 	' Interactive Button Action Tags (Handled in Sub EEZ_Click)
-	Private Const TAG_P3_PIDFP_1_PID_BTN_SP_UP As Int = 10
-	Private Const TAG_P3_PIDFP_1_PID_BTN_SP_DN As Int = 11
-	Private Const TAG_P6_SPB_1_SPB_BTN_DN As Int = 12
-	Private Const TAG_P6_SPB_1_SPB_BTN_UP As Int = 13
-	Private Const TAG_P8_SWI_1_SWI_BTN_TOGGLE As Int = 14
-	Private Const TAG_P9_LST_LST_BTN_SELECT As Int = 15
+	Private Const TAG_P3_PIDFP_1_PID_BTN_SP_UP As Int = 21
+	Private Const TAG_P3_PIDFP_1_PID_BTN_SP_DN As Int = 22
+	Private Const TAG_P4_SR_1 As Int = 26
+	Private Const TAG_P4_SR_2 As Int = 27
+	Private Const TAG_P6_SPB_1_SPB_BTN_DN As Int = 37
+	Private Const TAG_P6_SPB_1_SPB_BTN_UP As Int = 38
+	Private Const TAG_P8_SWI_1_SWI_BTN_TOGGLE As Int = 47
+	Private Const TAG_P9_LST_LST_BTN_SELECT As Int = 52
 	Private Const TAG_P11_SLD_SLD_BTN_VAL As Int = 61
+	Private Const TAG_P12_HRO As Int = 65
 	
 	' Page & Tile Handles (1 Root Handle per UserWidget)
 	Private P1LblTitle As ULong 'ignore
@@ -113,17 +116,20 @@ Sub Process_Globals
 	Private P11BtnHome As ULong 'ignore
 	Private P11BtnNext As ULong 'ignore
 
+	Public P12Hro As ULong 'ignore
+	Public P12BtnHome As ULong 'ignore
+	Public P12BtnNext As ULong 'ignore
 End Sub
 
 Private Sub AppStart
-	Serial1.Initialize(921600)	' 115200)
+	Serial1.Initialize(115200)	'921600 for screenshot
 	Log("[AppStart] Initializing Display & UI...")
 
 	lcd.Initialize("LCD_TOUCHED")
 	lcd.DisplayRotation = 3
 	lcd.Brightness = 242
 
-	eez.Initialize("EEZ_Click", 320, 240)
+	eez.Initialize(lcd, "EEZ_Click", 320, 240)
 	hmi.Initialize
 	AddLooper("LoopEEZ")
 
@@ -134,11 +140,16 @@ End Sub
 
 Private Sub SetHMITiles
 	' DeviationBar Tile (p2_devbar_1)
-	hmi.DeviationBarStyle(P2Devbar1, hmi.COLOR_BORDER, lcd.COLOR_DARKGREEN)
-	hmi.DeviationBarSetValues(P2Devbar1, Rnd(50,101), 150, Rnd(-50,51), 50, 15, 30, lcd.COLOR_DARKGREEN, lcd.COLOR_YELLOW, lcd.COLOR_RED)
+	hmi.DeviationBarStyle(P2Devbar1, hmi.COLOR_BORDER, hmi.color_black)
+	Dim devpv As Int = Rnd(50,101)
+	Dim devsp As Int = 35
+	'									 pv   , sp, dev
+	hmi.DeviationBarSetValues(P2Devbar1, devpv, devsp, devpv-devsp, 50, 15, 30, hmi.color_ok, hmi.color_warn, hmi.color_alarm)
+	Log(devpv.As(String))
+	hmi.DeviationBarSetSub(P2Devbar1, devpv.As(String))
 
 	' PIDFaceplate Tile (p3_pidfp_1)
-	hmi.PIDFaceplateStyle(P3Pidfp1, hmi.COLOR_BORDER, lcd.COLOR_DARKGREEN, lcd.COLOR_WHITE)
+	hmi.PIDFaceplateStyle(P3Pidfp1, hmi.COLOR_BORDER, hmi.COLOR_OK, hmi.color_black)
 	Dim sp As Int = 150
 	Dim pv As Int = Rnd(0,301)
 	Dim dev As Int = pv - sp
@@ -146,146 +157,156 @@ Private Sub SetHMITiles
 	hmi.PIDFaceplateSetValues(P3Pidfp1, pv, sp, dev, 50, 0, 300)
 
 	' SensorReadout Tile (p4_sr_1)
-	hmi.SensorReadoutStyle(P4Sr1, lcd.COLOR_YELLOW, eez.SYM_CHARGE)
-	hmi.SensorReadoutSetTitle(P4Sr1, "SENSOR".GetBytes)
-	hmi.SensorReadoutSetValue(P4Sr1, Rnd(0, 101).as(String).GetBytes)
-	hmi.SetText(P4Sr1, 2, "24.8".GetBytes)
-	hmi.SensorReadoutSetSub(P4Sr1, "Unit / Status".GetBytes)
+	hmi.SensorReadoutStyle(P4Sr1, hmi.COLOR_BORDER, hmi.SYM_CHARGE)
+	hmi.SensorReadoutSetTitle(P4Sr1, "SENSOR A")
+	hmi.SensorReadoutSetValue(P4Sr1, Rnd(0, 101).as(String))
+	hmi.SetText(P4Sr1, 2, "24.8")
+	hmi.SensorReadoutSetSub(P4Sr1, "Unit / Status")
 
 	' SensorReadout Tile (p4_sr_2)
-	hmi.SensorReadoutStyle(P4Sr2, hmi.COLOR_BORDER, eez.SYM_BATTERY_2)
-	hmi.SensorReadoutSetTitle(P4Sr2, "SENSOR".GetBytes)
-	hmi.SensorReadoutSetValue(P4Sr2, Rnd(0, 1000).as(String).GetBytes)
-	hmi.SensorReadoutSetSub(P4Sr2, "Unit / Status".GetBytes)
-	hmi.SetBorder(P4Sr2, lcd.COLOR_GOLD)
+	hmi.SensorReadoutStyle(P4Sr2, hmi.COLOR_BORDER, hmi.SYM_NONE )
+	hmi.SensorReadoutSetTitle(P4Sr2, "SENSOR B")
+	hmi.SensorReadoutSetValue(P4Sr2, Rnd(0, 1000).as(String))
+	hmi.SensorReadoutSetSub(P4Sr2, "Unit / Status")
+	hmi.SetBorder(P4Sr2, hmi.color_alarm)
 
 	' Gauge Tile (p5_gauge_1)
-	hmi.GaugeStyle(P5Gauge1, hmi.COLOR_BORDER, lcd.COLOR_CYAN)
-	hmi.GaugeSetTitle(P5Gauge1, "GAUGE".GetBytes)
-	hmi.GaugeSetValue(P5Gauge1, Rnd(0,101), 0, 100, lcd.COLOR_CYAN)
-	hmi.GaugeSetSub(P5Gauge1, "%".GetBytes)
+	hmi.GaugeStyle(P5Gauge1, hmi.COLOR_BORDER, hmi.COLOR_INFO)
+	hmi.GaugeSetTitle(P5Gauge1, "GAUGE")
+	hmi.GaugeSetValue(P5Gauge1, Rnd(0,101), 0, 100, hmi.COLOR_INFO)
+	hmi.GaugeSetSub(P5Gauge1, "%")
 
 	' Gauge Tile (p5_gauge_2)
-	hmi.GaugeStyle(P5Gauge2, hmi.COLOR_BORDER, lcd.COLOR_CYAN)
-	hmi.GaugeSetTitle(P5Gauge2, "GAUGE".GetBytes)
-	hmi.GaugeSetValue(P5Gauge2, Rnd(0,101), 0, 100, lcd.COLOR_CYAN)
-	hmi.GaugeSetSub(P5Gauge2, "%".GetBytes)
+	hmi.GaugeStyle(P5Gauge2, hmi.COLOR_BORDER, hmi.COLOR_INFO)
+	hmi.GaugeSetTitle(P5Gauge2, "GAUGE")
+	hmi.GaugeSetValue(P5Gauge2, Rnd(0,101), 0, 100, hmi.COLOR_INFO)
+	hmi.GaugeSetSub(P5Gauge2, "%")
 
 	' Spinbox Tile (p6_spb_1)
-	hmi.SpinboxStyle(P6Spb1, hmi.COLOR_BORDER, lcd.color_blue, 0, 100, 1)
-	hmi.SpinboxSetTitle(P6Spb1, "SETPOINT".GetBytes)
+	hmi.SpinboxStyle(P6Spb1, hmi.COLOR_BORDER, hmi.COLOR_INFO, 0, 100, 1)
+	hmi.SpinboxSetTitle(P6Spb1, "SETPOINT")
 	hmi.SpinboxSetValue(P6Spb1, Rnd(0,31))
-	hmi.SpinboxSetSub(P6Spb1, "°C".GetBytes)
+	hmi.SpinboxSetSub(P6Spb1, "°C")
 
 	' TrendChart Tile (p7_cht)
-	hmi.TrendChartStyle(P7Cht, hmi.COLOR_BORDER, lcd.COLOR_CYAN, 0, 100)
-	hmi.TrendChartSetTitle(P7Cht, "TREND".GetBytes)
+	hmi.TrendChartStyle(P7Cht, hmi.COLOR_BORDER, hmi.COLOR_OK, 0, 100)
+	hmi.TrendChartSetTitle(P7Cht, "TREND")
 	hmi.TrendChartClear(P7Cht)
 	hmi.TrendChartSetCount(P7Cht, 10)
 	hmi.TrendChartAddValue(P7Cht, 19)
 	hmi.TrendChartAddValue(P7Cht, 58)
-	hmi.TrendChartSetSub(P7Cht, hmi.TrendChartCount(P7Cht).As(String).GetBytes)
+	hmi.TrendChartSetSub(P7Cht, hmi.TrendChartCount(P7Cht).As(String))
 
 	' SwitchCard Tile (p8_swi_1)
-	hmi.SwitchCardStyle(P8Swi1, hmi.COLOR_BORDER, lcd.COLOR_EMERALD_GREEN, lcd.COLOR_RED)
-	hmi.SwitchCardSetTitle(P8Swi1, "PUMP 1".GetBytes)
-	hmi.SwitchCardSetSub(P8Swi1, "OFF".GetBytes)
+	hmi.SwitchCardStyle(P8Swi1, hmi.COLOR_BORDER, hmi.COLOR_OK, hmi.COLOR_ALARM)
+	hmi.SwitchCardSetTitle(P8Swi1, "PUMP 1")
+	hmi.SwitchCardSetSub(P8Swi1, "OFF")
 	hmi.SwitchCardSetState(P8Swi1, False)
 	
 	' ListBox Tile (p9_lst)
-	hmi.ListBoxStyle(P9Lst, hmi.COLOR_BORDER, lcd.color_blue)
-	hmi.ListBoxSetTitle(P9Lst, "SELECT".GetBytes)
+	hmi.ListBoxStyle(P9Lst, hmi.COLOR_BORDER, hmi.COLOR_INFO)
+	hmi.ListBoxSetTitle(P9Lst, "SELECT")
 	hmi.ListBoxSetItems(P9Lst, Array As Object("Item 1", "Item 2", "Item 3"))
-	hmi.ListBoxSetSub(P9Lst, "Scroll & tap".GetBytes)
+	hmi.ListBoxSetSub(P9Lst, "Scroll & tap")
 
 '	' Normal (Green)
-'	hmi.AlarmBannerSetState(P10Alm, 0, "SYSTEM OK".GetBytes, lcd.COLOR_GREEN)
-'	hmi.AlarmBannerSetSub(P10Alm, "Pressure & Temp Normal".GetBytes)
+'	hmi.AlarmBannerSetState(P10Alm, 0, "SYSTEM OK", lcd.COLOR_GREEN)
+'	hmi.AlarmBannerSetSub(P10Alm, "Pressure & Temp Normal")
 	'
 '	' Warning (Yellow)
-'	hmi.AlarmBannerSetState(P10Alm, 1, "HIGH TEMP".GetBytes, lcd.COLOR_YELLOW)
-'	hmi.AlarmBannerSetSub(P10Alm, "Zone 2 > 75 C".GetBytes)
+'	hmi.AlarmBannerSetState(P10Alm, 1, "HIGH TEMP", lcd.COLOR_YELLOW)
+'	hmi.AlarmBannerSetSub(P10Alm, "Zone 2 > 75 C")
 
 	' Fault / Alarm (Red)
-	hmi.AlarmBannerSetState(P10Alm, 2, "E-STOP TRIP".GetBytes, lcd.COLOR_RED)
-	hmi.AlarmBannerSetSub(P10Alm, "Check Safety Interlock".GetBytes)
+	hmi.AlarmBannerSetState(P10Alm, 2, "E-STOP TRIP", hmi.COLOR_ALARM)
+	hmi.AlarmBannerSetSub(P10Alm, "Check Safety Interlock")
 
 	' SliderCard Tile (p11_sld)
-	hmi.SliderCardStyle(P11Sld, hmi.COLOR_BORDER, lcd.COLOR_BLUE, 0, 100)
-	hmi.SliderCardSetTitle(P11Sld, "VALVE MANUAL".GetBytes)
+	hmi.SliderCardStyle(P11Sld, hmi.COLOR_BORDER, hmi.COLOR_INFO, 0, 100)
+	hmi.SliderCardSetTitle(P11Sld, "VALVE MANUAL")
 	hmi.SliderCardSetValue(P11Sld, 50)
-	hmi.SliderCardSetSub(P11Sld, "%".GetBytes)
+	hmi.SliderCardSetSub(P11Sld, "%")
+
+	' HomeReadout Tile (p12_hro)
+	hmi.SensorReadoutStyle(P12Hro, hmi.COLOR_BORDER, hmi.SYM_CHARGE)
+	hmi.SensorReadoutSetTitle(P12Hro, "HOME")
+	hmi.SensorReadoutSetValue(P12Hro, "VALUE")
+	hmi.SensorReadoutSetSub(P12Hro, "SUB")
 
 End Sub
 
 
 
 Private Sub SetEEZButtons
-	eez.SetLabelSymbol(P1BtnNext, eez.SYM_RIGHT, "".GetBytes)
+	eez.SetLabelSymbol(P1BtnNext, hmi.SYM_RIGHT, "")
 	eez.RegisterClick(P1BtnNext, SCREEN_ID_DEMO_DEVIATION_BAR)
 
-	eez.SetLabelSymbol(P2BtnHome, eez.SYM_HOME, "".GetBytes)
+	eez.SetLabelSymbol(P2BtnHome, hmi.SYM_HOME, "")
 	eez.RegisterClick(P2BtnHome, SCREEN_ID_MAIN)
-	eez.SetLabelSymbol(P2BtnNext, eez.SYM_RIGHT, "".GetBytes)
+	eez.SetLabelSymbol(P2BtnNext, hmi.SYM_RIGHT, "")
 	eez.RegisterClick(P2BtnNext, SCREEN_ID_DEMO_PID_FACEPLATE)
 
-	eez.SetLabelSymbol(P3BtnHome, eez.SYM_HOME, "".GetBytes)
+	eez.SetLabelSymbol(P3BtnHome, hmi.SYM_HOME, "")
 	eez.RegisterClick(P3BtnHome, SCREEN_ID_MAIN)
-	eez.SetLabelSymbol(P3BtnNext, eez.SYM_RIGHT, "".GetBytes)
+	eez.SetLabelSymbol(P3BtnNext, hmi.SYM_RIGHT, "")
 	eez.RegisterClick(P3BtnNext, SCREEN_ID_DEMO_SENSOR_READOUT)
-	eez.SetLabelSymbol(P3Pidfp1PidBtnSpUp, eez.SYM_PLUS, "".GetBytes)
+	eez.SetLabelSymbol(P3Pidfp1PidBtnSpUp, hmi.SYM_PLUS, "")
 	eez.RegisterClick(P3Pidfp1PidBtnSpUp, TAG_P3_PIDFP_1_PID_BTN_SP_UP)
-	eez.SetLabelSymbol(P3Pidfp1PidBtnSpDn, eez.SYM_MINUS, "".GetBytes)
+	eez.SetLabelSymbol(P3Pidfp1PidBtnSpDn, hmi.SYM_MINUS, "")
 	eez.RegisterClick(P3Pidfp1PidBtnSpDn, TAG_P3_PIDFP_1_PID_BTN_SP_DN)
 
-	eez.SetLabelSymbol(P4BtnHome, eez.SYM_HOME, "".GetBytes)
+	eez.SetLabelSymbol(P4BtnHome, hmi.SYM_HOME, "")
 	eez.RegisterClick(P4BtnHome, SCREEN_ID_MAIN)
-	eez.SetLabelSymbol(P4BtnNext, eez.SYM_RIGHT, "".GetBytes)
+	eez.SetLabelSymbol(P4BtnNext, hmi.SYM_RIGHT, "")
 	eez.RegisterClick(P4BtnNext, SCREEN_ID_DEMO_GAUGE)
 
-	eez.SetLabelSymbol(P5BtnHome, eez.SYM_HOME, "".GetBytes)
+	eez.SetLabelSymbol(P5BtnHome, hmi.SYM_HOME, "")
 	eez.RegisterClick(P5BtnHome, SCREEN_ID_MAIN)
-	eez.SetLabelSymbol(P5BtnNext, eez.SYM_RIGHT, "".GetBytes)
+	eez.SetLabelSymbol(P5BtnNext, hmi.SYM_RIGHT, "")
 	eez.RegisterClick(P5BtnNext, SCREEN_ID_DEMO_SPINBOX)
 
-	eez.SetLabelSymbol(P6BtnHome, eez.SYM_HOME, "".GetBytes)
+	eez.SetLabelSymbol(P6BtnHome, hmi.SYM_HOME, "")
 	eez.RegisterClick(P6BtnHome, SCREEN_ID_MAIN)
-	eez.SetLabelSymbol(P6BtnNext, eez.SYM_RIGHT, "".GetBytes)
+	eez.SetLabelSymbol(P6BtnNext, hmi.SYM_RIGHT, "")
 	eez.RegisterClick(P6BtnNext, SCREEN_ID_DEMO_TREND_CHART)
 
-	eez.SetLabelSymbol(P6Spb1SpbBtnDn, eez.SYM_MINUS, "".GetBytes)
+	eez.SetLabelSymbol(P6Spb1SpbBtnDn, hmi.SYM_MINUS, "")
 	eez.RegisterClick(P6Spb1SpbBtnDn, TAG_P6_SPB_1_SPB_BTN_DN)
-	eez.SetLabelSymbol(P6Spb1SpbBtnUp, eez.SYM_PLUS, "".GetBytes)
+	eez.SetLabelSymbol(P6Spb1SpbBtnUp, hmi.SYM_PLUS, "")
 	eez.RegisterClick(P6Spb1SpbBtnUp, TAG_P6_SPB_1_SPB_BTN_UP)
 
-	eez.SetLabelSymbol(P7BtnHome, eez.SYM_HOME, "".GetBytes)
+	eez.SetLabelSymbol(P7BtnHome, hmi.SYM_HOME, "")
 	eez.RegisterClick(P7BtnHome, SCREEN_ID_MAIN)
-	eez.SetLabelSymbol(P7BtnNext, eez.SYM_RIGHT, "".GetBytes)
+	eez.SetLabelSymbol(P7BtnNext, hmi.SYM_RIGHT, "")
 	eez.RegisterClick(P7BtnNext, SCREEN_ID_DEMO_SWITCH_CARD)
 
-	eez.SetLabelSymbol(P8BtnHome, eez.SYM_HOME, "".GetBytes)
+	eez.SetLabelSymbol(P8BtnHome, hmi.SYM_HOME, "")
 	eez.RegisterClick(P8BtnHome, SCREEN_ID_MAIN)
-	eez.SetLabelSymbol(P8BtnNext, eez.SYM_RIGHT, "".GetBytes)
+	eez.SetLabelSymbol(P8BtnNext, hmi.SYM_RIGHT, "")
 	eez.RegisterClick(P8BtnNext, SCREEN_ID_DEMO_LIST_BOX)
 	eez.RegisterClick(P8Swi1SwiBtnToggle, TAG_P8_SWI_1_SWI_BTN_TOGGLE)
 	
-	eez.SetLabelSymbol(P9BtnHome, eez.SYM_HOME, "".GetBytes)
+	eez.SetLabelSymbol(P9BtnHome, hmi.SYM_HOME, "")
 	eez.RegisterClick(P9BtnHome, SCREEN_ID_MAIN)
-	eez.SetLabelSymbol(P9BtnNext, eez.SYM_RIGHT, "".GetBytes)
+	eez.SetLabelSymbol(P9BtnNext, hmi.SYM_RIGHT, "")
 	eez.RegisterClick(P9BtnNext, SCREEN_ID_DEMO_ALARM_BANNER)
 	eez.RegisterClick(P9LstLstBtnSelect, TAG_P9_LST_LST_BTN_SELECT)
 
-	eez.SetLabelSymbol(P10BtnHome, eez.SYM_HOME, "".GetBytes)
+	eez.SetLabelSymbol(P10BtnHome, hmi.SYM_HOME, "")
 	eez.RegisterClick(P10BtnHome, SCREEN_ID_MAIN)
-	eez.SetLabelSymbol(P10BtnNext, eez.SYM_RIGHT, "".GetBytes)
+	eez.SetLabelSymbol(P10BtnNext, hmi.SYM_RIGHT, "")
 	eez.RegisterClick(P10BtnNext, SCREEN_ID_DEMO_SLIDER_CARD)
 
 	eez.RegisterClick(P11SldSldBtnVal, TAG_P11_SLD_SLD_BTN_VAL)
-	eez.SetLabelSymbol(P11BtnHome, eez.SYM_HOME, "".GetBytes)
+	eez.SetLabelSymbol(P11BtnHome, hmi.SYM_HOME, "")
 	eez.RegisterClick(P11BtnHome, SCREEN_ID_MAIN)
-	eez.SetLabelSymbol(P11BtnNext, eez.SYM_RIGHT, "".GetBytes)
-	eez.RegisterClick(P11BtnNext, SCREEN_ID_MAIN)
+	eez.SetLabelSymbol(P11BtnNext, hmi.SYM_RIGHT, "")
+	eez.RegisterClick(P11BtnNext, SCREEN_ID_DEMO_HOME_READOUT)
 
+	eez.RegisterClick(P12BtnHome, SCREEN_ID_MAIN)
+	eez.SetLabelSymbol(P12BtnNext, hmi.SYM_RIGHT, "")
+	eez.RegisterClick(P12BtnNext, SCREEN_ID_MAIN)
+	eez.RegisterClick(P12Hro, TAG_P12_HRO)
 End Sub
 
 Private Sub LoopEEZ
@@ -298,46 +319,55 @@ End Sub
 
 Private Sub EEZ_Click(Tag As Int)
 	Log("[EEZ_Click] Tag = ", Tag)
-	hmi.DeviationBarSetValues(P2Devbar1, Rnd(50,101), 150, Rnd(-50,51), 50, 15, 30, lcd.COLOR_DARKGREEN, lcd.COLOR_YELLOW, lcd.COLOR_RED)
+	' hmi.DeviationBarSetValues(P2Devbar1, Rnd(50,101), 150, Rnd(-50,51), 50, 15, 30, hmi.COLOR_OK, hmi.COLOR_WARN, hmi.color_alarm)
 
-	If Tag >= SCREEN_ID_MAIN And Tag <= SCREEN_ID_DEMO_SLIDER_CARD Then
+	If Tag >= SCREEN_ID_MAIN And Tag <= SCREEN_ID_DEMO_HOME_READOUT Then
 		eez.LoadScreen(Tag)
-		' CaptureScreen
-	Else If Tag = TAG_P3_PIDFP_1_PID_BTN_SP_UP Then
-		' TODO: Add action logic for TAG_P3_PIDFP_1_PID_BTN_SP_UP
-	Else If Tag = TAG_P3_PIDFP_1_PID_BTN_SP_DN Then
-		' TODO: Add action logic for TAG_P3_PIDFP_1_PID_BTN_SP_DN
-	Else If Tag = TAG_P6_SPB_1_SPB_BTN_DN Then
-		' TODO: Add action logic for TAG_P6_SPB_1_SPB_BTN_DN
-		Dim val As Int = hmi.SpinboxGetValue(P6Spb1) - 1
-		If val < hmi.SpinboxGetMin(P6Spb1) Then val = hmi.SpinboxGetMin(P6Spb1)
-		hmi.SpinboxSetValue(P6Spb1, val)
-		If val > hmi.SpinboxGetMax(P6Spb1) Then val = hmi.SpinboxGetMax(P6Spb1)
-		hmi.TrendChartAddValue(P7Cht, Rnd(0,101))
-	Else If Tag = TAG_P6_SPB_1_SPB_BTN_UP Then
-		Dim val As Int = hmi.SpinboxGetValue(P6Spb1) + 1
-		hmi.SpinboxSetValue(P6Spb1, val)
-		hmi.TrendChartAddValue(P7Cht, Rnd(0,101))
-	Else If Tag = TAG_P8_SWI_1_SWI_BTN_TOGGLE Then
-		Dim isOn As Boolean = hmi.SwitchCardGetState(P8Swi1)
-		hmi.SwitchCardSetState(P8Swi1, isOn)
-		If isOn Then
-			hmi.SwitchCardSetSub(P8Swi1, "ON".GetBytes)
-		Else
-			hmi.SwitchCardSetSub(P8Swi1, "OFF".GetBytes)
+		If Tag = SCREEN_ID_DEMO_LIST_BOX + 1 Then
+			' hmi.TakeScreenshot
 		End If
-		Log("[SWI_BTN_TOGGLE] state=", hmi.SwitchCardGetState(P8Swi1))
-	Else If Tag = TAG_P9_LST_LST_BTN_SELECT Then
-		Dim bc As ByteConverter
-		Dim txt(32) As Byte
-		Dim len As Int = hmi.ListBoxGetSelectedText(P9Lst, txt)
-		Log("[LST_LST_BTN_SELECT] item=", hmi.ListBoxGetSelectedIndex(P9Lst), ", ", bc.SubString2(txt, 0, len))
-	Else If Tag = TAG_P11_SLD_SLD_BTN_VAL Then
-		Dim vlvPos As Int = hmi.SliderCardGetValue(P11Sld)
-		Log("Slider = ", vlvPos)
+		Return
 	End If
-	hmi.TrendChartSetSub(P7Cht, hmi.TrendChartSampleCount(P7Cht).As(String).GetBytes)
 
+	Select Tag
+		Case TAG_P3_PIDFP_1_PID_BTN_SP_UP, TAG_P3_PIDFP_1_PID_BTN_SP_DN
+			Dim sp As Int = 150
+			Dim pv As Int = Rnd(0,301)
+			Dim dev As Int = pv - sp
+			If pv < sp Then dev = dev * -1
+			hmi.PIDFaceplateSetValues(P3Pidfp1, pv, sp, dev, 50, 0, 300)
+			Log("[TAG_P3_PIDFP_1_PID_BTN_SP_UP/DN] value=", hmi.PIDFaceplateGetSP(P3Pidfp1),",",hmi.PIDFaceplateGetPV(P3Pidfp1),",",hmi.PIDFaceplateGetdev(P3Pidfp1))
+		Case TAG_P4_SR_1
+
+		Case TAG_P4_SR_2
+
+		Case TAG_P6_SPB_1_SPB_BTN_DN
+			Dim val As Int = hmi.SpinboxGetValue(P6Spb1) - 1
+			If val < hmi.SpinboxGetMin(P6Spb1) Then val = hmi.SpinboxGetMin(P6Spb1)
+			hmi.SpinboxSetValue(P6Spb1, val)
+			If val > hmi.SpinboxGetMax(P6Spb1) Then val = hmi.SpinboxGetMax(P6Spb1)
+			hmi.TrendChartAddValue(P7Cht, Rnd(0,101))
+		Case TAG_P6_SPB_1_SPB_BTN_UP
+			Dim val As Int = hmi.SpinboxGetValue(P6Spb1) + 1
+			hmi.SpinboxSetValue(P6Spb1, val)
+			hmi.TrendChartAddValue(P7Cht, Rnd(0,101))
+		Case TAG_P8_SWI_1_SWI_BTN_TOGGLE
+			Dim isOn As Boolean = hmi.SwitchCardGetState(P8Swi1)
+			hmi.SwitchCardSetState(P8Swi1, isOn)
+			If isOn Then
+				hmi.SwitchCardSetSub(P8Swi1, "ON")
+			Else
+				hmi.SwitchCardSetSub(P8Swi1, "OFF")
+			End If
+			Log("[SWI_BTN_TOGGLE] state=", hmi.SwitchCardGetState(P8Swi1))
+		Case TAG_P9_LST_LST_BTN_SELECT
+			Log("[LST_LST_BTN_SELECT] item=", hmi.ListBoxGetSelectedText(P9Lst))
+		Case TAG_P11_SLD_SLD_BTN_VAL
+			Dim vlvPos As Int = hmi.SliderCardGetValue(P11Sld)
+			Log("Slider = ", vlvPos)
+		Case TAG_P12_HRO
+	End Select
+	hmi.TrendChartSetSub(P7Cht, hmi.TrendChartSampleCount(P7Cht).As(String))
 End Sub
 
 
@@ -401,6 +431,9 @@ void MapObjects(B4R::Object* o) {
 	b4r_main::_p11sld 			   = (ULong)objects.p11_sld;
 	b4r_main::_p11sldsldbtnval     = (ULong)objects.p11_sld__sld_btn_val;
 
+	b4r_main::_p12hro 			   = (ULong)objects.p12_hro;
+	b4r_main::_p12btnhome          = (ULong)objects.p12_btn_home;
+	b4r_main::_p12btnnext          = (ULong)objects.p12_btn_next;
 }
 #End If
 

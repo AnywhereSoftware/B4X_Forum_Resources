@@ -1,28 +1,60 @@
 ### rHMITiles by rwblinn
-### 12/09/2026
+### 12/21/2026
 [B4X Forum - B4R - Libraries](https://www.b4x.com/android/forum/threads/172771/)
 
-**rHMITiles** v1.00 — Industrial IoT & Smart-Home HMI Tiles for rEEZStudio (LVGL 9 / ESP32)  
+**rHMITiles** Industrial IoT & Smart-Home HMI Tiles add-on for rEEZStudio (LVGL 9 / ESP32).  
   
-**rHMITiles**, an open-source Industrial IoT (IIoT) and Smart-Home HMI widget library built on rEEZStudio (LVGL 9) and rLovyanGFXEx for ESP32 touchscreen displays (tested on the ESP32-2432S028 "Cheap Yellow Display", 320×240 px).  
+**rHMITiles**, an open-source Industrial IoT (IIoT) and Smart-Home HMI widget library built on rEEZStudio (LVGL 9) and rLovyanGFXEx for ESP32 touchscreen displays (tested on the CYDs Sunton ESP32-2432S028 2.8" (320×240) and Freenove ESP32 4.0" TFT (320x480).).  
 Instead of mapping dozens of individual labels, bars, and buttons per screen, every tile in rHMITiles is designed once in EEZ Studio as a reusable User Widget and controlled in B4R through a single root handle (ULong) with a unified Industrial Dark Theme.  
   
-**Included 10-HMITile Catalog**  
-
-1. SensorReadout (sro): Telemetry card with optional header symbol icon, title, large value readout, and unit/status footer.
-2. DeviationBar (dev): Center-zero process deviation bar (PV - SP) with warning/alarm thresholds and PV / SP / DEV readouts.
-3. PIDFaceplate (pid): Loop controller faceplate with vertical PV bar, movable SP marker line, PV / SP / DEV / VLV % readouts, and + / - buttons.
-4. Gauge (gag): Arc gauge card with range-scaled arc indicator, center readout, and unit footer.
-5. Spinbox (spb): Numeric setpoint control with - / + buttons and configurable Min / Max / Step.
-6. TrendChart (cht): Rolling left-to-right trend chart with built-in left Y-axis lv\_scale and sample counters.
-7. SwitchCard (swi): Toggle switch card with configurable ON / OFF colors and status footer.
-8. ListBox (lst): Scrollable 3-row selection roller with solid highlight bar.
-9. AlarmBanner (alm): ISA-101 compliant alarm & status banner with calm normal state and full-card warning/alarm color states.
-10. SliderCard (sld): Horizontal slider card with live readout and built-in bottom lv\_scale (Min / Mid / Max).
-
-**Screenshot Multi pages Example**  
+**HMITile Catalog (#13)**  
   
-![](https://www.b4x.com/android/forum/attachments/175414)  
+[TABLE width="100%"]  
+[TR]  
+[td width="15.412%"]**SensorReadout (`sro`)**[/td][td width="84.588%"]Compact `120 × 120` telemetry card with optional header symbol icon, title, large value readout, and unit/status footer.[/td]  
+[/TR]  
+[TR]  
+[td width="15.412%"]**HomeReadout (`hro`)**[/td][td width="84.588%"]Wide `210 × 120` primary telemetry card with optional header symbol icon, title, extra-large `MONTSERRAT\_32` value readout, and unit/status footer.[/td]  
+[/TR]  
+[TR]  
+[td width="15.412%"]**MultiReadout (`mro`)**[/td][td width="84.588%"]Compact `120 × 120` `3 × 2` (6-cell) string readout grid with optional header symbol icon, title, individual cell color highlighting, and status footer.[/td]  
+[/TR]  
+[TR]  
+[td width="15.412%"]**IndicatorCard (`ind`)**[/td][td width="84.588%"]`120 × 120` pilot lamp card with optional header symbol icon, title, flat matte circular LED indicator, and status footer.[/td]  
+[/TR]  
+[TR]  
+[td width="15.412%"]**DeviationBar (`dev`)**[/td][td width="84.588%"]Center-zero process deviation bar (`PV - SP`) with warning/alarm thresholds and `PV` / `SP` / `DEV` readouts.[/td]  
+[/TR]  
+[TR]  
+[td width="15.412%"]**PIDFaceplate (`pid`)**[/td][td width="84.588%"]Loop controller faceplate with vertical `PV` bar, movable `SP` marker line, `PV` / `SP` / `DEV` / `VLV %` readouts, and `+` / `-` buttons.[/td]  
+[/TR]  
+[TR]  
+[td width="15.412%"]**Gauge (`gag`)**[/td][td width="84.588%"]Arc gauge card with range-scaled arc indicator, center readout, and unit footer.[/td]  
+[/TR]  
+[TR]  
+[td width="15.412%"]**Spinbox (`spb`)**[/td][td width="84.588%"]Numeric setpoint control with `-` / `+` buttons and configurable `Min` / `Max` / `Step`.[/td]  
+[/TR]  
+[TR]  
+[td width="15.412%"]**TrendChart (`cht`)**[/td][td width="84.588%"]Rolling left-to-right trend chart with built-in left Y-axis `lv\_scale` and sample counters.[/td]  
+[/TR]  
+[TR]  
+[td width="15.412%"]**SwitchCard (`swi`)**[/td][td width="84.588%"]Toggle switch card with configurable `ON` / `OFF` colors and status footer.[/td]  
+[/TR]  
+[TR]  
+[td width="15.412%"]**ListBox (`lst`)**[/td][td width="84.588%"]Scrollable 3-row selection roller with solid highlight bar.[/td]  
+[/TR]  
+[TR]  
+[td width="15.412%"]**AlarmBanner (`alm`)**[/td][td width="84.588%"]Alarm & status banner with calm normal state and full-card warning/alarm color states.[/td]  
+[/TR]  
+[TR]  
+[td width="15.412%"]**SliderCard (`sld`)**[/td][td width="84.588%"]Horizontal slider card with live readout and built-in bottom `lv\_scale` (`Min` / `Mid` / `Max`).[/td]  
+[/TR]  
+[/TABLE]  
+  
+**Screenshot Selected HMITiles - Sunton ESP32-2432S028 2.8" (320×240)**  
+  
+![](https://www.b4x.com/android/forum/attachments/175609)  
+  
   
 **Key Highlights**  
 
@@ -32,7 +64,7 @@ Instead of mapping dozens of individual labels, bars, and buttons per screen, ev
 
 **Screenshot B4J CodeBuilder**  
   
-![](https://www.b4x.com/android/forum/attachments/175412)  
+![](https://www.b4x.com/android/forum/attachments/175610)  
 *B4J 10.7 B4XPages Project*  
   
 **Dependencies**  
@@ -46,13 +78,6 @@ Instead of mapping dozens of individual labels, bars, and buttons per screen, ev
 - rHMITiles.zip — Library files (rHMITiles.h, rHMITiles.cpp, rHMITiles.xml), EEZ Studio User Widget catalog (HMITiles.eez-project), multi-page demo project (Examples/01-HMITiles), and Tools/ (CodeBuilder B4J project + Serial screenshot receiver).
 - README.md — Full API summary and folder layout.
 - GETTING\_STARTED.md — Step-by-step tutorial for your first B4R app and creating custom User Widgets.
-
-**Roadmap**  
-
-- Additional IIoT & Smart-Home HMITiles.
-- Real-world application examples, including Smart Home SolarInfo, Environment Monitor, and a Smart Home Quick Dashboard.
-- Development is actively ongoing, so please note that future improvements may still introduce minor API refinements.
-- Feedback, ideas, and bug reports are very welcome!
 
 **Disclaimer**  
 

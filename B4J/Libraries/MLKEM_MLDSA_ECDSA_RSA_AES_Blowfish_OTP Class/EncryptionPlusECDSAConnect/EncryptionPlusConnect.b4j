@@ -1,0 +1,336 @@
+﻿AppType=JavaFX
+Build1=Default,b4j.example
+File1=Layout1.bjl
+File2=PSListener.ps1
+FileGroup1=Default Group
+FileGroup2=Default Group
+Group=Default Group
+Library1=b4xcollections
+Library10=okhttp
+Library11=xui views
+Library12=jokhttputils2
+Library2=byteconverter
+Library3=javaobject
+Library4=jcore
+Library5=jfx
+Library6=jnetwork
+Library7=jrandomaccessfile
+Library8=json
+Library9=jstringutils
+Module1=Communication
+Module2=EncryptionPlus
+Module3=QRGenerator
+NumberOfFiles=2
+NumberOfLibraries=12
+NumberOfModules=3
+Version=10.7
+@EndOfDesignText@
+#Region Project Attributes 
+	#MainFormWidth: 1000
+	#MainFormHeight: 600 
+	#AdditionalJar: bcprov-jdk18on-1.86
+	#AdditionalJar: bcpkix-jdk18on-1.86
+	#AdditionalJar: bcutil-jdk18on-1.86
+#End Region
+
+Sub Process_Globals
+	Private fx As JFX
+	Private MainForm As Form	
+		
+	Private Label5 As Label
+	Private Label7 As Label
+	Private OTPTA As TextArea
+	Private RenewOTPBtn As Button
+	
+	'for OTP usage...
+	Dim OTP As EncryptionPlus
+	
+	Dim MyEncryptionPlus As EncryptionPlus
+		
+	Dim MyEncryptionPlusECDSAPublicKey As String
+	Dim MyEncryptionPlusECDSAPrivateKey As String
+	Private QRView As ImageView
+	
+	Dim OTPTimer As Timer
+End Sub
+
+Sub AppStart (Form1 As Form, Args() As String)
+	MainForm = Form1
+	MainForm.RootPane.LoadLayout("Layout1")
+	MainForm.Show
+	MainForm.Title="Encryption example"
+	
+	If File.Exists(File.DirApp & "PowerShell","") = False Then
+		File.MakeDir(File.DirApp, "PowerShell")
+	End If
+	File.Copy(File.DirAssets,"PSListener.ps1",File.DirApp & "/PowerShell","PSListener.ps1")
+		
+	'ECDSA
+	MyEncryptionPlus.Initialize
+	MyEncryptionPlus.GenerateECDSAKeyPair("secp256r1")
+	MyEncryptionPlusECDSAPublicKey=MyEncryptionPlus.GetPublicECDSAKeyAsPEMString
+	MyEncryptionPlusECDSAPrivateKey=MyEncryptionPlus.GetPrivateECDSAKeyAsPEMString
+	
+	'Blowfish
+	TestBlowfish
+	
+	'MLKEM
+	MyEncryptionPlus.GenerateMLKEMKeys
+		
+	'MLDSA
+	MyEncryptionPlus.GenerateMLDSAKeys("ml_dsa_65")
+	
+
+	Communication.ConnectToServer
+	
+	'Generate OTP
+	OTPTimer.Initialize("RenewOTPCode",5000)
+	OTPTimer.Enabled=True
+	
+	
+'Hash example
+	Dim Hash() As Byte = MyEncryptionPlus.HashData("Hello world".GetBytes("UTF8"),"SHA-256")
+	
+	
+'generate QRCodeData for an authenticator app
+	'otpauth://totp/MeineApp:user@example.com?secret=MFRGGZDFMZTWQ2LK&issuer=MeineApp&algorithm=SHA1&digits=6&period=30	 
+	Dim Base32String As String=MyEncryptionPlus.Base32Encode("Secret".GetBytes("UTF8"))
+	Log(MyEncryptionPlus.GenerateOAUTHQRCodeDataForOTP("MeineApp","user@example.com",Base32String,"MeineApp"))
+	Dim qr As QRGenerator
+	qr.Initialize(QRView.Width)
+	Dim QRData As String = MyEncryptionPlus.GenerateOAUTHQRCodeDataForOTP("MeineApp","user@example.com",Base32String,"MeineApp")
+	QRView.SetImage(qr.Create(QRData))
+	
+	'for OTP only
+	OTP.Initialize
+	OTP.GenerateECDSAKeyPair("secp256r1")
+	OTPTA.Text=OTP.GenerateTOTP("Secret".GetBytes("UTF8"))
+
+
+'Get Public key and infos from Certificate
+	Dim Certificate As String=$"-----BEGIN CERTIFICATE-----
+MIIBJTCBzaADAgECAhEAhimnqpUcCU+H6gTdCzd1TzAKBggqhkjOPQQDAjAVMRMw
+EQYDVQQDEwpUZXN0IEVDRFNBMB4XDTI2MTEyMzE2MDcyMVoXDTI3MTEyNDE2MDcy
+MVowFTETMBEGA1UEAxMKVGVzdCBFQ0RTQTBZMBMGByqGSM49AgEGCCqGSM49AwEH
+A0IABI+RtDLz8TniXul1fYNRQKwLDKIhVgkjEvTrWkmDmvcFpFEyXXo7RGU8Ngxw
+lBRtezmaQub6mH2Vt67UTDfR+eAwCgYIKoZIzj0EAwIDRwAwRAIgMTjlFTcCFD7r
+8KNcxuiGBVjgsTy0ge2jNiwUYSFKaDsCIA4waSI9U0ktvBZoeDCCY7mVmpe5+2EJ
+QBv04/x3FymV
+-----END CERTIFICATE-----"$
+	Dim PubKeyFromCertificate As String=MyEncryptionPlus.ExtractPublicKeyFromCertificatePEM(Certificate)
+	Log(PubKeyFromCertificate)	
+	
+	Dim m As Map=MyEncryptionPlus.ReadCertificateFromPEM(Certificate)
+	For Each key As String In m.Keys
+		Log(key & ": " & m.Get(key))
+	Next
+	Dim m As Map
+	
+End Sub
+
+Private Sub RenewOTPBtn_Click
+	Dim Base32String As String=MyEncryptionPlus.Base32Encode("Secret".GetBytes("UTF8"))
+	OTPTA.Text=OTP.GenerateTOTP(MyEncryptionPlus.Base32Decode(Base32String))
+End Sub
+
+Sub RenewOTPCode_Tick
+	RenewOTPBtn_Click
+End Sub
+
+Sub Connected
+	'Send the publics keys (ECDSA & MLKEM) to PowerShell
+	Dim M As Map
+	M.Initialize
+	M.Put("ECDSAPubKey",MyEncryptionPlusECDSAPublicKey)
+	M.Put("MLKEMPubKey",MyEncryptionPlus.ExportMLKEMPublicKey)
+	
+	
+	Dim JG As JSONGenerator
+	JG.Initialize(M)
+	Communication.SendData(JG.ToString.GetBytes("UTF8"))
+	
+	TestRSA
+	TestAES
+End Sub
+
+Public Sub DataReceived(data As String)
+	'Log(data)
+	Dim JP As JSONParser
+	JP.Initialize(data)
+	Dim m As Map = JP.NextObject
+	
+	If m.ContainsKey("ECDSAPubKey") Then 
+		MyEncryptionPlus.ImportRemoteECDSAPublicKey(m.Get("ECDSAPubKey"))
+	End If
+	If m.ContainsKey("ECDSASecret") Then
+		Dim MyEncryptionPlusSecret As String=MyEncryptionPlus.ECDSA_SharedSecret
+		Log("EDSCA Secret: " &MyEncryptionPlusSecret)
+		If MyEncryptionPlusSecret=m.Get("ECDSASecret") Then 
+			Log("Secrets are equal :-)")
+		Else 
+			Log("Wrong secret!!!!")	
+		End If
+	End If
+	If m.ContainsKey("OTP") Then
+		Log("OTP: " & m.Get("OTP"))
+		If MyEncryptionPlus.GenerateTOTP("Secret".GetBytes("UTF8"))=m.Get("OTP") Then
+			Log("OTP is equal :-)")
+		Else
+			Log("OTP NOT equal!!!")
+		End If
+	End If
+	If m.ContainsKey("ECDSAMessage") And m.ContainsKey("ECDSASignature")  Then
+		Dim Message As String = m.Get("ECDSAMessage")
+		Dim Signature As String = m.Get("ECDSASignature")
+		Dim MyOTP As String=MyEncryptionPlus.GenerateTOTP("Secret".GetBytes("UTF8"))
+		
+	   If MyEncryptionPlus.ECDSAVerify(Message.GetBytes("UTF8"),Signature,"SHA256withECDSA",False) Then 
+	   	 Log("ECDSA Signature valid...")
+	   Else
+	   	 Log("Wrong ECDSA signature!!!!") 
+	   End If
+	   
+		Dim Message As String ="This is a message from B4J"
+	   'Send message & signature
+		Dim M As Map
+		M.Initialize
+		M.Put("ECDSAMessage",Message)
+		m.Put("ECDSASignature",MyEncryptionPlus.ECDSASign(Message.GetBytes("UTF8"),"SHA256withECDSA"))
+		m.Put("ECDSASecret",MyEncryptionPlusSecret)
+		m.Put("B4JOTP",MyOTP)
+		
+	
+		Dim JG As JSONGenerator
+		JG.Initialize(M)
+		Communication.SendData(JG.ToString.GetBytes("UTF8"))
+	   	
+	End If
+	If m.ContainsKey("RSAPubKey") Then
+		MyEncryptionPlus.ImportRemotePublicRSAKeyPEM(m.Get("RSAPubKey"))
+		Dim RSASignature As String=m.Get("RSASignature")
+		Log("RSASignature:" & RSASignature)
+		Dim RSAMessage As String=m.Get("RSAMessage")
+		'Verify
+		Dim Valid As Boolean = MyEncryptionPlus.RSAVerify(RSAMessage.GetBytes("UTF8"), RSASignature,False)
+		Log("RSASignature is valid?: " & Valid)
+		
+	End If
+	If m.ContainsKey("AESEncryptedMessage") Then
+		Dim AESEncryptedBase64 As String=m.Get("AESEncryptedMessage")
+		Dim AESKey(32) As Byte=MyEncryptionPlus.HashData("SecretPW".GetBytes("UTF8"),"SHA-256")
+		Dim Decrypted As String=MyEncryptionPlus.DecryptAESGCM(AESEncryptedBase64,AESKey)
+		Log("AES-Decrypted: " & Decrypted)
+		
+	End If
+	If m.ContainsKey("MLKEMCypherText") Then
+		Dim Secret As String=MyEncryptionPlus.GenerateMLKEMSecretfromCyphertext(m.get("MLKEMCypherText"))
+		Log("Generated MLKEM-Secret: " & Secret)
+	End If
+	If m.ContainsKey("MLKEMPublicKey") Then
+		MyEncryptionPlus.ImportRemoteMLKEMPublicKey(m.get("MLKEMPublicKey"))
+		Dim datamap As Map=MyEncryptionPlus.GenerateMLKEMCyphertextAndSecretFromRemotePublicKey
+		Dim Secret As String=datamap.Get("Secret")
+		Log("MLKEM Secret (see Powershell output)" & Secret)
+		Dim Cyphertext As String=datamap.Get("Cyphertext")
+		
+		Dim M As Map
+		M.Initialize
+		M.Put("Ciphertext",Cyphertext)
+		
+		Dim JG As JSONGenerator
+		JG.Initialize(M)
+		Communication.SendData(JG.ToString.GetBytes("UTF8"))
+	End If
+	
+	
+	
+	
+End Sub
+
+Sub DisConnected
+	
+End Sub
+
+Sub TestRSA
+	MyEncryptionPlus.GenerateRSAKeyPair(4096)
+
+	Dim RSAPrivateKeyPEM As String
+	Dim RSAPublicKeyPEM As String
+
+	'get the keys (to store them to files)
+	RSAPrivateKeyPEM = MyEncryptionPlus.ExportRSAPrivateKeyPEM
+	RSAPublicKeyPEM = MyEncryptionPlus.ExportRSAPublicKeyPEM
+
+	'load the keys (e.g. from file)	
+	MyEncryptionPlus.ImportPrivateRSAKeyPEM(RSAPrivateKeyPEM)
+	MyEncryptionPlus.ImportPublicRSAKeyPEM(RSAPublicKeyPEM)
+
+	'Data
+	Dim Message As String = "My secret message"
+	Dim Data() As Byte = Message.GetBytes("UTF8")
+
+	' Sign
+	Dim Signed As String
+	Signed = MyEncryptionPlus.RSASign(Data)
+
+	Log("RSA Signature:" & Signed)
+
+
+	'Send to PowerShell
+	'Send message & signature
+	Dim M As Map
+	M.Initialize
+	M.Put("RSAPublicKey",RSAPublicKeyPEM)
+	M.Put("RSAMessage",Message)
+	m.Put("RSASignature",Signed)		
+	
+	Dim JG As JSONGenerator
+	JG.Initialize(M)
+	Communication.SendData(JG.ToString.GetBytes("UTF8"))
+
+
+'encryption
+    'Message
+    Dim Message As String = "Hello B4J..."
+
+    Dim Data() As Byte = Message.GetBytes("UTF8")
+
+    ' Verschlüsseln
+    Dim Encrypted As String = MyEncryptionPlus.RSAEncrypt(Data)
+
+    Log("RSA Encrypted:" & Encrypted)
+
+    ' Entschlüsseln
+    Dim Decrypted() As Byte = MyEncryptionPlus.RSADecrypt(Encrypted)
+    Dim Result As String = BytesToString(Decrypted, 0, Decrypted.Length, "UTF8")
+
+    Log("RSA Decrypted:" & Result)
+
+End Sub
+
+Sub TestAES
+	
+	Dim AESKey(32) As Byte=MyEncryptionPlus.HashData("SecretPW".GetBytes("UTF8"),"SHA-256")
+		
+	Dim Encrypted As String=MyEncryptionPlus.EncryptAESGCM("Hello",AESKey)
+	
+	Dim Decrypted As String=MyEncryptionPlus.DecryptAESGCM(Encrypted,AESKey)
+	Log("AES-Decrypted: " & Decrypted)
+	
+	Dim M As Map
+	M.Initialize
+	M.Put("AESEncryptedMessage",Encrypted)
+	
+	Dim JG As JSONGenerator
+	JG.Initialize(M)
+	Communication.SendData(JG.ToString.GetBytes("UTF8"))
+End Sub
+
+Sub TestBlowfish
+	Dim HashedPW As String= MyEncryptionPlus.BlowfishHashPassword("Test",12)
+	Dim Valid As Boolean=MyEncryptionPlus.BlowfishVerifyPassword("Test",HashedPW)
+	Log("Blowfish PW is valid: " & Valid)
+End Sub
+
+
+

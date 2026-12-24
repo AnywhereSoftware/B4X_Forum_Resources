@@ -95,14 +95,12 @@ See **`GETTING_STARTED.md`** for a full step-by-step tutorial on building your f
 
 ---
 
-## Changelog
+### Hints
+Using a Freenove ESP32 4.0" TFT (FNK0103S), ensure for rEEZStudio to eez.Initialize to your orientation:
+- Portrait (DisplayRotation = 0 or 2): eez.Initialize(lcd, "EEZ_Click", 320, 480)
+- Landscape (DisplayRotation = 1 or 3): eez.Initialize(lcd, "EEZ_Click", 480, 320)
 
-### v1.00 (2026-12-08)
-- **Added:** Complete 10-tile IIoT widget catalog (`SensorReadout`, `DeviationBar`, `PIDFaceplate`, `Gauge`, `Spinbox`, `TrendChart`, `SwitchCard`, `ListBox`, `AlarmBanner`, `SliderCard`).
-- **Added:** Unified 1-handle root architecture with `hmi.COLOR_BORDER` and semantic theme constants.
-- **Added:** Built-in `lv_scale` axes on `TrendChart` (left Y-axis) and `SliderCard` (bottom `Min / Mid / Max`).
-- **Added:** Generic helpers (`SetBorder`, `SetText`, `SetValue`, `GetValue`) and zero-RAM `TakeScreenshot()` Serial capture.
-- **Added:** `CodeBuilder` (B4J), `capture_hmi.py` / B4J Console receiver, and `getting_started.md`.
+---
 
 ## Disclaimer
 - `rEEZStudio` is an independent, community-driven open-source wrapper for B4R and is not affiliated with, endorsed by, or maintained by Envox / EEZ, LVGL, or Anywhere Software. All trademarks belong to their respective owners.

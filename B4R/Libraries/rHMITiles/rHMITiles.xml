@@ -4,8 +4,19 @@
     <class>
         <name>B4R::B4RHMITiles</name>
         <shortname>HMITiles</shortname>
+        <comment>==============================================
+ Library:     rHMITiles
+ Brief:       Industrial IoT &amp; Smart-Home HMI Tiles for rEEZStudio (LVGL 9 / ESP32)
+ Description: Initializes LVGL 9, connects display and touch callbacks to rLovyanGFXEx, runs EEZ Studio ui_init()/ui_tick(), and provides generic widget &amp; event helpers.
+ Author:      Robert W.B. Linn (c) 2026 MIT - see LICENSE.
+ Date:        20261221
+ Software:	B4R 4.10 (64 bit), Arduino Board Manager ESP32 3.3.12, EEZ Studio 0.29.0
+ DependsOn:   lvgl (v9.x), rLovyanGFXEx, EEZ Studio generated files (ui.h, screens.c, etc.)
+ Hardware:    ESP32-CYD-SUNTON (ESP32 Dev Module),
+==============================================</comment>
         <method>
             <name DesignerName="Initialize">Initialize</name>
+            <comment>Init the instance.</comment>
             <returntype>B4R::void</returntype>
         </method>
         <method>
@@ -31,7 +42,7 @@
             </parameter>
             <parameter>
                 <name>title</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -44,7 +55,7 @@
             </parameter>
             <parameter>
                 <name>sub</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -57,13 +68,13 @@
             </parameter>
             <parameter>
                 <name>val</name>
-                <type>Int</type>
+                <type>Long</type>
             </parameter>
         </method>
         <method>
             <name DesignerName="GetValue">GetValue</name>
             <comment>Reads the current integer value / state / index from any HMITile.</comment>
-            <returntype>Int</returntype>
+            <returntype>Long</returntype>
             <parameter>
                 <name>tileHandle</name>
                 <type>ulong</type>
@@ -83,7 +94,7 @@
             </parameter>
             <parameter>
                 <name>text</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -118,7 +129,7 @@
             </parameter>
             <parameter>
                 <name>title</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -131,7 +142,7 @@
             </parameter>
             <parameter>
                 <name>value</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -144,7 +155,7 @@
             </parameter>
             <parameter>
                 <name>sub</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -219,6 +230,54 @@
             </parameter>
         </method>
         <method>
+            <name DesignerName="DeviationBarSetTitle">DeviationBarSetTitle</name>
+            <comment>Set the title</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>title</name>
+                <type>B4R::B4RString*</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="DeviationBarSetValue">DeviationBarSetValue</name>
+            <comment>Sets PV</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>value</name>
+                <type>B4R::B4RString*</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="DeviationBarSetSub">DeviationBarSetSub</name>
+            <comment>Sets the sub title</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>sub</name>
+                <type>B4R::B4RString*</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="DeviationBarGetValue">DeviationBarGetValue</name>
+            <comment>Returns the current Process Variable (PV) value.</comment>
+            <returntype>Int</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+        </method>
+        <method>
             <name DesignerName="DeviationBarGetPV">DeviationBarGetPV</name>
             <comment>Returns the current Process Variable (PV) value.</comment>
             <returntype>Int</returntype>
@@ -247,7 +306,7 @@
         </method>
         <method>
             <name DesignerName="PIDFaceplateStyle">PIDFaceplateStyle</name>
-            <comment>Styles the PIDFaceplate card border, PV bar color, and SP bar color.</comment>
+            <comment>Applies card, bar, setpoint marker, and button styling to a PIDFaceplate tile.</comment>
             <returntype>B4R::void</returntype>
             <parameter>
                 <name>tileHandle</name>
@@ -267,8 +326,34 @@
             </parameter>
         </method>
         <method>
+            <name DesignerName="PIDFaceplateSetTitle">PIDFaceplateSetTitle</name>
+            <comment>Sets the top header title text of a PIDFaceplate tile.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>title</name>
+                <type>B4R::B4RString*</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="PIDFaceplateSetSub">PIDFaceplateSetSub</name>
+            <comment>Sets the bottom footer subtitle text of a PIDFaceplate tile.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>sub</name>
+                <type>B4R::B4RString*</type>
+            </parameter>
+        </method>
+        <method>
             <name DesignerName="PIDFaceplateSetValues">PIDFaceplateSetValues</name>
-            <comment>Updates PV, SP, deviation readout, and output valve percentage (0-100%).</comment>
+            <comment>Updates PV, SP, DEV, and Valve output together on a PIDFaceplate tile.</comment>
             <returntype>B4R::void</returntype>
             <parameter>
                 <name>tileHandle</name>
@@ -276,15 +361,15 @@
             </parameter>
             <parameter>
                 <name>pv</name>
-                <type>Int</type>
+                <type>float</type>
             </parameter>
             <parameter>
                 <name>sp</name>
-                <type>Int</type>
+                <type>float</type>
             </parameter>
             <parameter>
                 <name>dev</name>
-                <type>Int</type>
+                <type>float</type>
             </parameter>
             <parameter>
                 <name>valvePct</name>
@@ -292,17 +377,85 @@
             </parameter>
             <parameter>
                 <name>minVal</name>
-                <type>Int</type>
+                <type>float</type>
             </parameter>
             <parameter>
                 <name>maxVal</name>
+                <type>float</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="PIDFaceplateSetPV">PIDFaceplateSetPV</name>
+            <comment>Sets the Process Value (PV) readout and vertical bar level within [minVal, maxVal].</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>pv</name>
+                <type>float</type>
+            </parameter>
+            <parameter>
+                <name>minVal</name>
+                <type>float</type>
+            </parameter>
+            <parameter>
+                <name>maxVal</name>
+                <type>float</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="PIDFaceplateSetSP">PIDFaceplateSetSP</name>
+            <comment>Sets the Setpoint (SP) readout and aligns the horizontal pointer tick within [minVal, maxVal].</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>sp</name>
+                <type>float</type>
+            </parameter>
+            <parameter>
+                <name>minVal</name>
+                <type>float</type>
+            </parameter>
+            <parameter>
+                <name>maxVal</name>
+                <type>float</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="PIDFaceplateSetDEV">PIDFaceplateSetDEV</name>
+            <comment>Sets the Deviation (DEV) readout and updates PV bar/deviation status color.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>dev</name>
+                <type>float</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="PIDFaceplateSetValve">PIDFaceplateSetValve</name>
+            <comment>Sets the Valve output percentage (0..100%) readout and horizontal progress bar.</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>valvePct</name>
                 <type>Int</type>
             </parameter>
         </method>
         <method>
             <name DesignerName="PIDFaceplateGetPV">PIDFaceplateGetPV</name>
-            <comment>Returns the current Process Variable (PV) value.</comment>
-            <returntype>Int</returntype>
+            <comment>Returns the current Process Value (PV) displayed on the PIDFaceplate tile.</comment>
+            <returntype>float</returntype>
             <parameter>
                 <name>tileHandle</name>
                 <type>ulong</type>
@@ -310,17 +463,17 @@
         </method>
         <method>
             <name DesignerName="PIDFaceplateGetSP">PIDFaceplateGetSP</name>
-            <comment>Returns the current Setpoint (SP) value.</comment>
-            <returntype>Int</returntype>
+            <comment>Returns the current Setpoint (SP) displayed on the PIDFaceplate tile.</comment>
+            <returntype>float</returntype>
             <parameter>
                 <name>tileHandle</name>
                 <type>ulong</type>
             </parameter>
         </method>
         <method>
-            <name DesignerName="PIDFaceplateGetDev">PIDFaceplateGetDev</name>
-            <comment>Returns the current signed deviation value.</comment>
-            <returntype>Int</returntype>
+            <name DesignerName="PIDFaceplateGetDEV">PIDFaceplateGetDEV</name>
+            <comment>Returns the current Deviation (DEV) displayed on the PIDFaceplate tile.</comment>
+            <returntype>float</returntype>
             <parameter>
                 <name>tileHandle</name>
                 <type>ulong</type>
@@ -328,7 +481,7 @@
         </method>
         <method>
             <name DesignerName="PIDFaceplateGetValve">PIDFaceplateGetValve</name>
-            <comment>Returns the current control valve output percentage (0-100%).</comment>
+            <comment>Returns the current Valve output percentage (0..100) displayed on the PIDFaceplate tile.</comment>
             <returntype>Int</returntype>
             <parameter>
                 <name>tileHandle</name>
@@ -362,7 +515,7 @@
             </parameter>
             <parameter>
                 <name>title</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -400,7 +553,7 @@
             </parameter>
             <parameter>
                 <name>unit</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -451,7 +604,7 @@
             </parameter>
             <parameter>
                 <name>title</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -464,7 +617,7 @@
             </parameter>
             <parameter>
                 <name>sub</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -560,7 +713,7 @@
             </parameter>
             <parameter>
                 <name>title</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -573,7 +726,7 @@
             </parameter>
             <parameter>
                 <name>sub</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -682,7 +835,7 @@
             </parameter>
             <parameter>
                 <name>title</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -695,7 +848,7 @@
             </parameter>
             <parameter>
                 <name>sub</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -747,7 +900,7 @@
             </parameter>
             <parameter>
                 <name>title</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -760,7 +913,7 @@
             </parameter>
             <parameter>
                 <name>sub</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -800,15 +953,11 @@
         </method>
         <method>
             <name DesignerName="ListBoxGetSelectedText">ListBoxGetSelectedText</name>
-            <comment>Copies the currently selected item text into outText and returns its length.</comment>
-            <returntype>Int</returntype>
+            <comment>Returns the currently selected item text.</comment>
+            <returntype>B4R::B4RString*</returntype>
             <parameter>
                 <name>tileHandle</name>
                 <type>ulong</type>
-            </parameter>
-            <parameter>
-                <name>outText</name>
-                <type>Byte[]</type>
             </parameter>
         </method>
         <method>
@@ -843,7 +992,7 @@
             </parameter>
             <parameter>
                 <name>title</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -856,7 +1005,7 @@
             </parameter>
             <parameter>
                 <name>sub</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -873,7 +1022,7 @@
             </parameter>
             <parameter>
                 <name>stateText</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
             <parameter>
                 <name>stateColor</name>
@@ -924,7 +1073,7 @@
             </parameter>
             <parameter>
                 <name>title</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -937,7 +1086,7 @@
             </parameter>
             <parameter>
                 <name>sub</name>
-                <type>Byte[]</type>
+                <type>B4R::B4RString*</type>
             </parameter>
         </method>
         <method>
@@ -962,51 +1111,523 @@
                 <type>ulong</type>
             </parameter>
         </method>
-        <field>
-            <name DesignerName="COLOR_BORDER">COLOR_BORDER</name>
-            <comment>Unified Default Theme Colors for B4R (24-bit RGB888)</comment>
-            <returntype>ulong</returntype>
+        <method>
+            <name DesignerName="IndicatorCardStyle">IndicatorCardStyle</name>
+            <comment>=========================================================================
+ 11. INDICATOR CARD (ind) — Single-LED Status Beacon &amp; Tactile Button
+ =========================================================================</comment>
+            <returntype>B4R::void</returntype>
             <parameter>
-                <name>Slate</name>
-                <type>B4R::Default</type>
+                <name>tileHandle</name>
+                <type>ulong</type>
             </parameter>
             <parameter>
+                <name>borderColor</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>ledOnColor</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>symIcon</name>
+                <type>Byte</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="IndicatorCardSetTitle">IndicatorCardSetTitle</name>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>title</name>
+                <type>B4R::B4RString*</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="IndicatorCardSetState">IndicatorCardSetState</name>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>isOn</name>
+                <type>bool</type>
+            </parameter>
+            <parameter>
+                <name>subText</name>
+                <type>B4R::B4RString*</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="IndicatorCardSetSub">IndicatorCardSetSub</name>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>subText</name>
+                <type>B4R::B4RString*</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="IndicatorCardGetState">IndicatorCardGetState</name>
+            <returntype>bool</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="MultiReadoutStyle">MultiReadoutStyle</name>
+            <comment>=========================================================================
+ 12. MultiReadout (mro) — 120x120 3x2 String Grid
+ =========================================================================</comment>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>borderColor</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>symIcon</name>
+                <type>Byte</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="MultiReadoutSetTitle">MultiReadoutSetTitle</name>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>text</name>
+                <type>B4R::B4RString*</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="MultiReadoutSetSub">MultiReadoutSetSub</name>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>text</name>
+                <type>B4R::B4RString*</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="MultiReadoutSetCell">MultiReadoutSetCell</name>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>cellIndex</name>
+                <type>Byte</type>
+            </parameter>
+            <parameter>
+                <name>text</name>
+                <type>B4R::B4RString*</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="MultiReadoutSetCellColor">MultiReadoutSetCellColor</name>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>cellIndex</name>
+                <type>Byte</type>
+            </parameter>
+            <parameter>
+                <name>color</name>
+                <type>ulong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="MultiReadoutSetAllCells">MultiReadoutSetAllCells</name>
+            <returntype>B4R::void</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>c1</name>
+                <type>B4R::B4RString*</type>
+            </parameter>
+            <parameter>
+                <name>c2</name>
+                <type>B4R::B4RString*</type>
+            </parameter>
+            <parameter>
+                <name>c3</name>
+                <type>B4R::B4RString*</type>
+            </parameter>
+            <parameter>
+                <name>c4</name>
+                <type>B4R::B4RString*</type>
+            </parameter>
+            <parameter>
+                <name>c5</name>
+                <type>B4R::B4RString*</type>
+            </parameter>
+            <parameter>
+                <name>c6</name>
+                <type>B4R::B4RString*</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="MultiReadoutGetTitle">MultiReadoutGetTitle</name>
+            <returntype>B4R::B4RString*</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="MultiReadoutGetSub">MultiReadoutGetSub</name>
+            <returntype>B4R::B4RString*</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+        </method>
+        <method>
+            <name DesignerName="MultiReadoutGetCell">MultiReadoutGetCell</name>
+            <returntype>B4R::B4RString*</returntype>
+            <parameter>
+                <name>tileHandle</name>
+                <type>ulong</type>
+            </parameter>
+            <parameter>
+                <name>cellIndex</name>
+                <type>Byte</type>
+            </parameter>
+        </method>
+        <field>
+            <name DesignerName="COLOR_NONE">COLOR_NONE</name>
+            <comment>Light Palette Constants (24-bit RGB with 0xFF alpha)</comment>
+            <returntype>ULong</returntype>
+            <parameter>
                 <name>Border</name>
-                <type>B4R::Card</type>
+                <type>B4R::No</type>
+            </parameter>
+        </field>
+        <field>
+            <name DesignerName="COLOR_BORDER">COLOR_BORDER</name>
+            <returntype>ULong</returntype>
+            <parameter>
+                <name>Slate</name>
+                <type>B4R::Neutral</type>
             </parameter>
         </field>
         <field>
             <name DesignerName="COLOR_OK">COLOR_OK</name>
-            <returntype>ulong</returntype>
+            <returntype>ULong</returntype>
             <parameter>
-                <name>Emerald</name>
-                <type>B4R::Industrial</type>
+                <name>Teal</name>
+                <type>B4R::Muted</type>
             </parameter>
         </field>
         <field>
             <name DesignerName="COLOR_WARN">COLOR_WARN</name>
-            <returntype>ulong</returntype>
-            <parameter>
-                <name>Amber</name>
-                <type>B4R::Industrial</type>
-            </parameter>
+            <returntype>ULong</returntype>
         </field>
         <field>
             <name DesignerName="COLOR_ALARM">COLOR_ALARM</name>
-            <returntype>ulong</returntype>
+            <returntype>ULong</returntype>
             <parameter>
-                <name>Signal</name>
-                <type>B4R::Industrial</type>
+                <name>Red</name>
+                <type>B4R::Signal</type>
             </parameter>
         </field>
         <field>
-            <name DesignerName="COLOR_ACCENT">COLOR_ACCENT</name>
-            <returntype>ulong</returntype>
+            <name DesignerName="COLOR_INFO">COLOR_INFO</name>
+            <returntype>ULong</returntype>
             <parameter>
-                <name>Cyan</name>
-                <type>B4R::Industrial</type>
+                <name>Industrial</name>
+                <type>B4R::Deep</type>
             </parameter>
         </field>
+        <field>
+            <name DesignerName="COLOR_BLACK">COLOR_BLACK</name>
+            <returntype>ULong</returntype>
+            <parameter>
+                <name>Black</name>
+                <type>B4R::Pure</type>
+            </parameter>
+        </field>
+        <field>
+            <name DesignerName="COLOR_WHITE">COLOR_WHITE</name>
+            <returntype>ULong</returntype>
+            <parameter>
+                <name>White</name>
+                <type>B4R::Pure</type>
+            </parameter>
+        </field>
+        <field>
+            <name DesignerName="COLOR_GREEN">COLOR_GREEN</name>
+            <comment>Standard IIoT Status Colors</comment>
+            <returntype>ULong</returntype>
+        </field>
+        <field>
+            <name DesignerName="COLOR_AMBER">COLOR_AMBER</name>
+            <returntype>ULong</returntype>
+        </field>
+        <field>
+            <name DesignerName="COLOR_RED">COLOR_RED</name>
+            <returntype>ULong</returntype>
+        </field>
+        <field>
+            <name DesignerName="COLOR_CYAN">COLOR_CYAN</name>
+            <returntype>ULong</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_AUDIO">SYM_AUDIO</name>
+            <comment>LVGL Built-in Symbol Constants (Matches mapLVGLSymbol in rHMITiles.cpp)</comment>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_VIDEO">SYM_VIDEO</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_LIST">SYM_LIST</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_OK">SYM_OK</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_CLOSE">SYM_CLOSE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_POWER">SYM_POWER</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_SETTINGS">SYM_SETTINGS</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_HOME">SYM_HOME</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_DOWNLOAD">SYM_DOWNLOAD</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_DRIVE">SYM_DRIVE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_REFRESH">SYM_REFRESH</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_MUTE">SYM_MUTE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_VOLUME_MID">SYM_VOLUME_MID</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_VOLUME_MAX">SYM_VOLUME_MAX</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_IMAGE">SYM_IMAGE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_TINT">SYM_TINT</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_PREV">SYM_PREV</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_PLAY">SYM_PLAY</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_PAUSE">SYM_PAUSE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_STOP">SYM_STOP</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_NEXT">SYM_NEXT</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_EJECT">SYM_EJECT</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_LEFT">SYM_LEFT</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_RIGHT">SYM_RIGHT</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_PLUS">SYM_PLUS</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_MINUS">SYM_MINUS</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_EYE_OPEN">SYM_EYE_OPEN</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_EYE_CLOSE">SYM_EYE_CLOSE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_WARNING">SYM_WARNING</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_SHUFFLE">SYM_SHUFFLE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_UP">SYM_UP</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_DOWN">SYM_DOWN</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_LOOP">SYM_LOOP</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_DIRECTORY">SYM_DIRECTORY</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_UPLOAD">SYM_UPLOAD</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_CALL">SYM_CALL</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_CUT">SYM_CUT</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_COPY">SYM_COPY</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_CHARGE">SYM_CHARGE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_PASTE">SYM_PASTE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_BELL">SYM_BELL</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_KEYBOARD">SYM_KEYBOARD</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_GPS">SYM_GPS</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_FILE">SYM_FILE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_WIFI">SYM_WIFI</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_BATTERY_FULL">SYM_BATTERY_FULL</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_BATTERY_3">SYM_BATTERY_3</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_BATTERY_2">SYM_BATTERY_2</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_BATTERY_1">SYM_BATTERY_1</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_BATTERY_EMPTY">SYM_BATTERY_EMPTY</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_USB">SYM_USB</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_BLUETOOTH">SYM_BLUETOOTH</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_TRASH">SYM_TRASH</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_EDIT">SYM_EDIT</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_BACKSPACE">SYM_BACKSPACE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_SD_CARD">SYM_SD_CARD</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_NEW_LINE">SYM_NEW_LINE</name>
+            <returntype>Byte</returntype>
+        </field>
+        <field>
+            <name DesignerName="SYM_NONE">SYM_NONE</name>
+            <returntype>Byte</returntype>
+        </field>
     </class>
-    <version>1</version>
+    <version>1.4</version>
 </root>

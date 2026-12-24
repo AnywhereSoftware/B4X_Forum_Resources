@@ -1,0 +1,107 @@
+﻿Build1=Default,B4RDev,HU2_DISABLE_LOGS
+Group=Default Group
+Library1=rcore
+Library2=reezstudio
+Library3=rhmitiles
+Library4=rlovyangfxex
+Module1=HMITiles
+NumberOfFiles=0
+NumberOfLibraries=4
+NumberOfModules=1
+Version=4.2
+@EndOfDesignText@
+'=============================================================================
+' File:			Indicators.b4r
+' Date: 		See globals VERSION
+' Author:		Robert W.B. Linn
+' Brief:		IIoT simulator
+' Hardware:		ESP32-Wrover Kit.
+' Software:		B4R 4.20 (64 bit), Arduino-CLI 1.2.2, JDK 14, ESP32 Board Manager.
+' Description:	Example creating multipages with the first page as menu selector using HMITiles HomeReadout.
+' Wiring:		Not used (WiFi only).
+'=============================================================================
+
+#Region Project Attributes
+	#AutoFlushLogs: True
+	#CheckArrayBounds: True
+	#StackBufferSize: 4096
+	#DefineExtra: #define ESP32_320480_FREENOVE
+#End Region
+
+Sub Process_Globals
+	Public VERSION As String = "Indicators IIoT Simulator v20261220"
+
+	' Communication
+	Public SerialLine As Serial
+
+	Private tmrSim As Timer
+
+	' IIoT Simulator Process Variables
+	Private StepIndex As Byte = 0
+End Sub
+
+Private Sub AppStart
+	' Init serialline
+	SerialLine.Initialize(115200)				'921600 for screenshot
+	Log(CRLF, "[AppStart]", VERSION)
+
+	' Initialize the HMITiles
+	HMITiles.Initialize()
+
+	Log("[AppStart] Done")
+	SetupUI
+
+	tmrSim.Initialize("tmrSim_Tick", 1000)
+	tmrSim.Enabled = True
+End Sub
+
+Private Sub SetupUI
+	' Header & Footer Labels
+	HMITiles.eez.SetLabelText(HMITiles.P1LblTitle, "IIoT LINE 1 - STATUS")
+	HMITiles.eez.SetLabelText(HMITiles.P1LblSub, "State 1/4: System Standby")
+
+	' 1. LINE PWR — Green LED + Charge Icon
+	HMITiles.hmi.IndicatorCardStyle(HMITiles.P1Ind1, HMITiles.hmi.COLOR_BORDER, HMITiles.hmi.COLOR_GREEN, HMITiles.hmi.SYM_CHARGE)
+	HMITiles.hmi.IndicatorCardSetTitle(HMITiles.P1Ind1, "LINE PWR")
+	HMITiles.hmi.IndicatorCardSetState(HMITiles.P1Ind1, True, "230V OK")
+
+	' 2. PUMP M1 — Green LED + Refresh Icon
+	HMITiles.hmi.IndicatorCardStyle(HMITiles.P1Ind2, HMITiles.hmi.COLOR_BORDER, HMITiles.hmi.COLOR_GREEN, HMITiles.hmi.SYM_REFRESH)
+	HMITiles.hmi.IndicatorCardSetTitle(HMITiles.P1Ind2, "PUMP M1")
+	HMITiles.hmi.IndicatorCardSetState(HMITiles.P1Ind2, False, "STANDBY")
+
+	' 3. ALARM — Red LED + Warning Icon
+	HMITiles.hmi.IndicatorCardStyle(HMITiles.P1Ind3, HMITiles.hmi.COLOR_BORDER, HMITiles.hmi.COLOR_RED, HMITiles.hmi.SYM_WARNING)
+	HMITiles.hmi.IndicatorCardSetTitle(HMITiles.P1Ind3, "ALARM")
+	HMITiles.hmi.IndicatorCardSetState(HMITiles.P1Ind3, False, "NORMAL")
+End Sub
+
+Private Sub tmrSim_Tick
+	Select Case StepIndex
+		Case 0 ' Standby: Power ON, Pump OFF, Alarm OFF
+			HMITiles.hmi.IndicatorCardSetState(HMITiles.P1Ind1, True,  "230V OK")
+			HMITiles.hmi.IndicatorCardSetState(HMITiles.P1Ind2, False, "STANDBY")
+			HMITiles.hmi.IndicatorCardSetState(HMITiles.P1Ind3, False, "NORMAL")
+			HMITiles.eez.SetLabelText(HMITiles.P1LblSub, "State 1/4: System Standby")
+
+		Case 1 ' Running: Power ON, Pump ON, Alarm OFF
+			HMITiles.hmi.IndicatorCardSetState(HMITiles.P1Ind1, True,  "230V OK")
+			HMITiles.hmi.IndicatorCardSetState(HMITiles.P1Ind2, True,  "14.5 L/m")
+			HMITiles.hmi.IndicatorCardSetState(HMITiles.P1Ind3, False, "NORMAL")
+			HMITiles.eez.SetLabelText(HMITiles.P1LblSub, "State 2/4: Pump Running")
+
+		Case 2 ' Overtemp Alarm: Power ON, Pump OFF, Alarm ON
+			HMITiles.hmi.IndicatorCardSetState(HMITiles.P1Ind1, True,  "230V OK")
+			HMITiles.hmi.IndicatorCardSetState(HMITiles.P1Ind2, False, "STOPPED")
+			HMITiles.hmi.IndicatorCardSetState(HMITiles.P1Ind3, True,  "TEMP HIGH >80C")
+			HMITiles.eez.SetLabelText(HMITiles.P1LblSub, "State 3/4: High Motor Temperature!")
+
+		Case 3 ' Power Loss: Power OFF, Pump OFF, Alarm OFF
+			HMITiles.hmi.IndicatorCardSetState(HMITiles.P1Ind1, False, "NO POWER")
+			HMITiles.hmi.IndicatorCardSetState(HMITiles.P1Ind2, False, "OFFLINE")
+			HMITiles.hmi.IndicatorCardSetState(HMITiles.P1Ind3, False, "NORMAL")
+			HMITiles.eez.SetLabelText(HMITiles.P1LblSub, "State 4/4: Power Outage")
+	End Select
+
+	StepIndex = (StepIndex + 1) Mod 4
+End Sub

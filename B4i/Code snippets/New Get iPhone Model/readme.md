@@ -1,5 +1,5 @@
 ### New Get iPhone Model by Filippo
-### 05/18/2026
+### 12/21/2026
 [B4X Forum - B4i - Code snippets](https://www.b4x.com/android/forum/threads/143225/)
 
 Enclosed is the updated list.  
@@ -98,6 +98,10 @@ deviceNamesByCode = @{@"i386" :@"Simulator",
 @"iPhone18,3" :@"iPhone 17", //  
 @"iPhone18,4" :@"iPhone Air", //  
 @"iPhone18,5" :@"iPhone 17e", //  
+@"iPhone19,2" :@"iPhone 18", //  
+@"iPhone19,3" :@"iPhone 18 Pro", //  
+@"iPhone19,7" :@"iPhone 18 Pro Max", //  
+@"iPhone19,4" :@"iPhone Duo", //  
   
 @"iPad1,1" :@"iPad", // (Original)  
 @"iPad1,2" :@"iPad 3G", //  

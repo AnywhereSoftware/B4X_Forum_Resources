@@ -1,0 +1,147 @@
+﻿Build1=Default,B4RDev,HU2_DISABLE_LOGS
+Group=Default Group
+Library1=rcore
+Library2=resp8266wifi
+Library3=rhmitiles
+Library4=rlovyangfxex
+Library5=rrandomaccessfile
+Library6=reezstudio
+Module1=HMITiles
+Module2=HttpJob
+NumberOfFiles=0
+NumberOfLibraries=6
+NumberOfModules=2
+Version=4.2
+@EndOfDesignText@
+'=============================================================================
+' File:			SolarInfo.b4r
+' Date: 		See globals VERSION
+' Author:		Robert W.B. Linn
+' Brief:		Request entity values from Home Assistant via REST API (/api/template).
+' Hardware:		ESP32-Wrover Kit.
+' Software:		B4R 4.20 (64 bit), Arduino-CLI 1.2.2, JDK 14, ESP32 Board Manager.
+' Description:	Connects to WiFi and sends an HTTP POST request with a Jinja2 template payload
+'				to Home Assistant (/api/template) using Bearer token authentication.
+'				Parses the comma-separated sensor response into global variables.
+'				Notes:
+'				- Requires #StackBufferSize >= 2000 in Main to avoid stack overflow.
+'				- Requires increasing requestCache size in HttpJob.bas (e.g. 2048 bytes) to hold headers + template payload.
+'				- rHttpUtils2 does not support concurrent requests; wait for JobDone before next request.
+' Wiring:		Not used (WiFi only).
+' Refs:			rHttpUtils2 / HttpJob: https://www.b4x.com/android/forum/threads/module-rhttputils2-http-client.74785/
+'				Home Assistant REST API: https://home-assistant.io
+'=============================================================================
+
+#Region Project Attributes
+	#AutoFlushLogs: True
+	#CheckArrayBounds: True
+	#StackBufferSize: 8192
+	#DefineExtra: #define ESP32_320480_FREENOVE
+#End Region
+
+Sub Process_Globals
+	Public VERSION 						As String = "SolarInfo v20261220"
+
+	' Communication
+	Public SerialLine As Serial
+	Public Serial1 As Serial
+
+	' WiFi
+	Private SSID						As String = "***"
+	Private PASSWORD 					As String = "***"
+	Private WiFi As ESP8266WiFi
+	Private WiFiConnected As Boolean
+
+	' HomeAssistant
+	Private HA_URL 						As String = "http://ha-ip:8123/api/template"
+	Private HA_TOKEN 					As String = "***"
+	' The RESP-API request sends a post request with a Jinja2 structural schema. Payload request Use double quotes ("") for valid JSON
+	Dim HA_PAYLOAD 						As String = "{""template"": ""{% set s = ['power_from_solar','power_to_house','power_to_grid','power_from_grid','power_to_battery','power_from_battery','power_battery_charge_state'] %}{% for x in s %}{{ states('sensor.' ~ x) }},{% endfor %}{{ states('sensor.power_per_year')|float(0)|round(0) }},{{ states('sensor.gas_per_year_kwh')|float(0)|round(0) }},{{ states('sensor.water_meter_per_year')|float(0)|round(0) }},{{ now().strftime('%Y%m%d,%H%M') }}""}"
+
+	' Sample Timer
+	Private Sampler As Timer
+	Private SAMPLER_INTERVAL As ULong = 60000	'ms = 60s
+End Sub
+
+Private Sub AppStart
+	' Init serialline
+	SerialLine.Initialize(115200)		' For screenshot use 921600
+	Log(CRLF, "[AppStart]", VERSION)
+
+	' Initialize the HMITiles
+	HMITiles.Initialize()
+
+	' Init the simulator but do not start as need to connect to the network first	
+	Sampler.Initialize("Sampler_Tick", SAMPLER_INTERVAL)
+	Sampler.Enabled = False
+	
+	' Connect to the network
+	WiFiConnected = ConnectToNetwork
+
+	' Init MQTT if connected to the network
+	If WiFiConnected Then
+		HTTPHARequest
+	End If
+
+	Log("[AppStart] Done")
+End Sub
+
+#Region Sampler
+Sub Sampler_Tick
+	If WiFiConnected = False Then Return
+	HTTPHARequest
+End Sub
+#End Region
+
+#Region Network
+' Connect to the network using ethernet
+' Return Boolean
+Public Sub ConnectToNetwork As Boolean
+	'Check if wifi connected
+	If WiFi.Connect2(SSID, PASSWORD) Then
+		Log("[ConnectToNetwork][OK] ip=", WiFi.LocalIp)
+		Sampler.Enabled = True
+		Log("[ConnectToNetwork][OK] Sampler started")
+		Return True
+	Else
+		Log("[ConnectToNetwork][ERROR] Can not connect to the network.")
+		Sampler.Enabled = False
+		Return False
+	End If
+End Sub
+#End Region
+
+#Region HTTP
+' FetchData
+' Unified network polling sub leveraging inline Resumable Sub syntax.
+' A REST-API POST request with Jinja2 templae is sent to the HA server.
+' The HA responds with a CSV string which is parsed to update the HMITilesIO tiles.
+
+Private Sub HTTPHARequest
+	Log("[HTTPHARequest] Initiated")
+
+	HttpJob.Initialize("hajob", False)
+	HttpJob.ResponseTimeout = 10000
+
+	' Pass auth as a String, not Bytes
+	Dim auth As String = JoinStrings(Array As String("Bearer ", HA_TOKEN))
+	HttpJob.AddHeader("Authorization", auth)
+	HttpJob.AddHeader("Content-Type", "application/json")
+
+	Log("StackBufferUsage: ", StackBufferUsage)
+	HttpJob.Post(HA_URL, HA_PAYLOAD.GetBytes)
+	Log("[HTTPHARequest] Posted. Please wait...")
+End Sub
+
+Public Sub JobDone(Job As JobResult)
+	Log("*******************************")
+	Log("[JobDone] jobname=", Job.JobName)
+	If Job.Success Then
+		HMITiles.Update(Job.Response)
+	Else
+		Log("[JobDone][E] ", Job.ErrorMessage)
+		Log("[JobDone][E] ", Job.Status)
+	End If
+End Sub
+#End Region
+

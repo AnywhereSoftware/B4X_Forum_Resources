@@ -4,6 +4,24 @@ ModulesStructureVersion=1
 Type=Class
 Version=9.85
 @EndOfDesignText@
+' ================================================================
+' Main Module:	B4XMainPage
+' Project:		CodeBuilder
+' Brief:		Main page holding the UI to manage rEEZStudio files.
+' Date:			See B4XMainPage Class_Globals VERSION
+' Author:		Robert W.B. Linn (c) 2026 MIT License
+' Description:	Open the EEZ Studio created screens.h header.
+'				Generate B4R full application code.
+'				Buttons:
+'				Browse - Browse and select the rEEZStudio folder path.
+'				Clean - Remove all EEZ Studio generated files,
+'						Clean listview and output textarea.
+'				Reload - Recreate the B4R full application code.
+'				Copy - Copy the B4R full application code to the clipbaord.
+' ================================================================
+
+
+
 #Region Shared Files
 #CustomBuildAction: folders ready, %WINDIR%\System32\Robocopy.exe,"..\..\Shared Files" "..\Files"
 'Ctrl + click to sync files: ide://run?file=%WINDIR%\System32\Robocopy.exe&args=..\..\Shared+Files&args=..\Files&FilesSync=True
@@ -12,7 +30,7 @@ Version=9.85
 #Macro: Title, Export B4XPages, ide://run?File=%B4X%\Zipper.jar&Args=%PROJECT_NAME%.zip
 
 Sub Class_Globals
-	Private VERSION As String = "CodeBuilder v20261208"
+	Private VERSION As String = "CodeBuilder v20261219"
 	' "EEZ Studio screens.h -> B4R MapObjects Generator"
 
 	' Base
@@ -22,18 +40,23 @@ Sub Class_Globals
 	Private Root As B4XView
 	Private MainForm As Form
 
+	Private clvComponents As CustomListView
 	Private btnBrowse As B4XView
+	Private btnClean As B4XView
 	Private btnCopy As B4XView
 	Private btnReload As B4XView
-	Private lblStatus As B4XView
+	Private txtSourceFolder As B4XView
+	Private txtTargetModule As B4XView
+	Private txtDisplayDriver As B4XView
+	Private txtScreenSize As B4XView
+
 	Private txtOutput As B4XView
-	Private txtPath As B4XView
-	Private btnClean As B4XView
-	Private clvComponents As CustomListView
+	Private lblStatus As B4XView
 
 	' Cached parsed screens.h data for instant component switching
 	Private CachedSourceName As String
 	Private CachedScreenConsts As List
+	Private CachedScreenNames As List
 	Private CachedRealScreens As List
 	Private CachedWidgets As List
 	Private CachedTileTypes As Map
@@ -42,10 +65,25 @@ Sub Class_Globals
 	Private SelectedIndex As Int = -1
 
 	' Settings
+	' Base
 	Private SETTINGS_FILE As String = "CodeBuilder.set"
-	Private SETTINGS_KEY_SOURCEFOLDER As String = "sourcefolder"
 	Private SCREENS_HEADER_FILE As String = "screens.h"
-	Private SourceFolder As String = "yourpath\rEEZStudio"
+	' Keys
+	Private SETTINGS_KEY_SOURCEFOLDER As String = "sourcefolder"
+	Private SourceFolder As String = "C:\Daten\b4\b4r\libraries\rEEZStudio"
+	Private SETTINGS_KEY_TARGETMODULE As String = "targetmodule"
+	Private TargetModule As String = "main"
+	Private SETTINGS_KEY_DISPLAYDRIVER As String = "displaydriver"
+	Private DisplayDriver As String = "ESP32_320480_FREENOVE"
+	Private SETTINGS_KEY_SCREENSIZE As String = "screensize"
+	Private ScreenSize As String = "480,320"
+	Private SETTINGS_KEY_CODEMODULE As String = "codemodule"
+	Private CodeModule As Boolean = False
+
+	' Other defaults
+	Private DISPLAY_ROTATION As Byte = 1
+	Private DISPLAY_BRIGHTNESS As Int = 200
+	Private cbCodeModule As CheckBox
 End Sub
 
 Public Sub Initialize
@@ -64,7 +102,7 @@ Private Sub B4XPage_Created (Root1 As B4XView)
 	LoadSettings
 	
 	' UI
-	txtPath.Text = File.Combine(SourceFolder, SCREENS_HEADER_FILE)
+	txtSourceFolder.Text = File.Combine(SourceFolder, SCREENS_HEADER_FILE)
 	txtOutput.As(TextArea).Style = "-fx-font-family: 'Consolas', 'Courier New', monospace; -fx-font-size: 13px;"
 
 	' Auto-load if default screens.h exists
@@ -101,8 +139,20 @@ Private Sub ApplyModernTheme
 	Dim taOut As Node = txtOutput
 	taOut.Style = cssInput & " -fx-font-family: 'Consolas'; -fx-font-size: 13px;"
 
-	Dim tfPath As Node = txtPath
-	tfPath.Style = cssInput & " -fx-font-size: 13px;"
+	Dim tfSourceFolder As Node = txtSourceFolder
+	tfSourceFolder.Style = cssInput & " -fx-font-size: 13px;"
+
+	Dim tfTargetModule As Node = txtTargetModule
+	tfTargetModule.Style = cssInput & " -fx-font-size: 13px;"
+
+	Dim tfDisplayDriver As Node = txtDisplayDriver
+	tfDisplayDriver.Style = cssInput & " -fx-font-size: 13px;"
+
+	Dim tfScreenSize As Node = txtScreenSize
+	tfScreenSize.Style = cssInput & " -fx-font-size: 13px;"
+
+	Dim chkCodeModule As Node = cbCodeModule ' (or whatever your CheckBox variable is named)
+	chkCodeModule.Style = "-fx-text-fill: #F8FAFC; -fx-font-size: 13px; -fx-cursor: hand;"
 
 	' 3. CustomListView Dark ScrollPane & Selected Row Highlight
 	clvComponents.sv.Color = colSurface
@@ -144,6 +194,10 @@ Private Sub ApplyModernTheme
 End Sub
 
 #Region UI Events
+Private Sub txtTargetModule_TextChanged (Old As String, New As String)
+	TargetModule = New	
+End Sub
+
 Private Sub btnBrowse_Click
 	Dim fc As FileChooser
 	fc.Initialize
@@ -152,14 +206,14 @@ Private Sub btnBrowse_Click
 	If File.Exists(SourceFolder, "") Then fc.InitialDirectory = SourceFolder
 	Dim selected As String = fc.ShowOpen(MainForm)
 	If selected <> "" Then
-		txtPath.Text = selected
+		txtSourceFolder.Text = selected
 		SourceFolder = File.GetFileParent(selected)
 		ParseScreensH(selected)
 	End If
 End Sub
 
 Private Sub btnClean_Click
-	Dim folder As String = File.GetFileParent(txtPath.Text.Trim)
+	Dim folder As String = File.GetFileParent(txtSourceFolder.Text.Trim)
 	If File.Exists(folder, "") = False Then Return
 	Dim protected As List = Array As String("reezstudio.h", "reezstudio.cpp")
 	Dim deleted As Int = 0
@@ -170,11 +224,15 @@ Private Sub btnClean_Click
 			deleted = deleted + 1
 		End If
 	Next
+	' Clear the customlistview and the output textarea
+	clvComponents.Clear
+	txtOutput.Text = ""
+	' 
 	lblStatus.Text = "Cleaned " & deleted & " generated files (kept rEEZStudio.h/.cpp)."
 End Sub
 
 Private Sub btnReload_Click
-	ParseScreensH(txtPath.Text.Trim)
+	ParseScreensH(txtSourceFolder.Text.Trim)
 End Sub
 
 Private Sub btnCopy_Click
@@ -183,7 +241,23 @@ Private Sub btnCopy_Click
 		lblStatus.Text = "Copied B4R Process_Globals + MapObjects to Clipboard!"
 	End If
 End Sub
+
+Private Sub cbCodeModule_CheckedChange(Checked As Boolean)
+	CodeModule = Checked
+End Sub
 #End Region
+
+' Filter out EEZ internal markers (first, last) and UserWidget library pages (hmi_*)
+Private Sub FilterRealScreenObjNames(ScreenNames As List) As List
+	Dim res As List
+	res.Initialize
+	For Each scr As String In ScreenNames
+		Dim low As String = scr.ToLowerCase
+		If low = "first" Or low = "last" Or low.StartsWith("hmi_") Then Continue
+		res.Add(scr)
+	Next
+	Return res
+End Sub
 
 ' =============================================================================
 ' ParseScreensH (Orchestrator)
@@ -200,6 +274,8 @@ Private Sub ParseScreensH(FullPath As String)
 
 	Dim screenData As Map = ExtractScreens(content)
 	Dim screenNames As List = screenData.Get("names")
+	
+	CachedScreenNames = screenNames
 	CachedScreenConsts = screenData.Get("consts")
 	CachedRealScreens = screenData.Get("real")
 
@@ -291,7 +367,10 @@ Private Sub RenderSelection(SelectedKey As String)
 	If SelectedKey = "ALL" Then
 		Dim tileInitLines As List = BuildTileInitLines(CachedTileTypes)
 		Dim btnData As Map = BuildButtonLines(CachedWidgets, CachedRealScreens)
-		txtOutput.Text = AssembleB4RProgram(CachedSourceName, CachedScreenConsts, CachedWidgets, tileInitLines, btnData)
+
+		Dim realScreenObjs As List = FilterRealScreenObjNames(CachedScreenNames)
+		txtOutput.Text = AssembleB4RProgram(CachedSourceName, CachedScreenConsts, realScreenObjs, CachedWidgets, tileInitLines, btnData)
+
 		lblStatus.Text = "ALL: " & CachedWidgets.Size & " handles, " & CachedTileTypes.Size & " tiles (" & CachedSourceName & ")"
 	Else
 		txtOutput.Text = AssembleSingleComponentSnippet(SelectedKey)
@@ -303,7 +382,9 @@ Private Sub GetTileFriendlyName(Prefix As String) As String
 	Select Prefix
 		Case "dev": Return "DeviationBar"
 		Case "pid": Return "PIDFaceplate"
+		Case "hro": Return "HomeReadout"
 		Case "sro": Return "SensorReadout"
+		Case "mro": Return "MultiReadout"
 		Case "gag": Return "Gauge"
 		Case "spb": Return "Spinbox"
 		Case "cht": Return "TrendChart"
@@ -354,7 +435,7 @@ Private Sub AssembleSingleComponentSnippet(RootKey As String) As String
 		sb.Append(line.Trim).Append(CRLF)
 	Next
 	For Each w As String In subWidgets
-		sb.Append("Private ").Append(ToB4RPascal(w)).Append(" As ULong 'ignore").Append(CRLF)
+		sb.Append("Public ").Append(ToB4RPascal(w)).Append(" As ULong 'ignore").Append(CRLF)
 	Next
 	sb.Append(CRLF)
 
@@ -391,7 +472,7 @@ Private Sub AssembleSingleComponentSnippet(RootKey As String) As String
 	For Each w As String In subWidgets
 		Dim b4rName As String = ToB4RPascal(w)
 		Dim cField As String = "_" & b4rName.ToLowerCase
-		sb.Append("b4r_main::").Append(cField).Append(" = (ULong)objects.").Append(w).Append(";").Append(CRLF)
+		sb.Append($"b4r_${TargetModule.ToLowerCase}::"$).Append(cField).Append(" = (ULong)objects.").Append(w).Append(";").Append(CRLF)
 	Next
 
 	Return sb.ToString
@@ -469,9 +550,6 @@ End Sub
 ' =============================================================================
 ' Sub 4: Filter raw members to keep only handles needed in B4R
 ' =============================================================================
-' =============================================================================
-' Sub 4: Filter raw members to keep only handles needed in B4R
-' =============================================================================
 Private Sub FilterWidgets(RawMembers As List, ScreenNames As List) As List
 	Dim widgets As List
 	widgets.Initialize
@@ -515,61 +593,74 @@ Private Sub BuildTileInitLines(TileTypes As Map) As List
 	hmi.PIDFaceplateStyle(${b4rTile}, hmi.COLOR_BORDER, lcd.COLOR_GREEN, lcd.COLOR_WHITE)
 	hmi.PIDFaceplateSetValues(${b4rTile}, 150, 150, 0, 50, 100, 220)
 "$)
+			Case "hro"
+				lines.Add($"	' HomeReadout Tile (${rootName})
+	hmi.SensorReadoutStyle(${b4rTile}, hmi.COLOR_BORDER, hmi.SYM_CHARGE)
+	hmi.SensorReadoutSetTitle(${b4rTile}, "HOME")
+	hmi.SensorReadoutSetValue(${b4rTile}, "Value")
+	hmi.SensorReadoutSetSub(${b4rTile}, "Sub")
+"$)
 			Case "sro"
 				lines.Add($"	' SensorReadout Tile (${rootName})
-	hmi.SensorReadoutStyle(${b4rTile}, hmi.COLOR_BORDER, eez.SYM_CHARGE)
-	hmi.SensorReadoutSetTitle(${b4rTile}, "SENSOR".GetBytes)
-	hmi.SensorReadoutSetValue(${b4rTile}, "0".GetBytes)
-	hmi.SensorReadoutSetSub(${b4rTile}, "Unit / Status".GetBytes)
+	hmi.SensorReadoutStyle(${b4rTile}, hmi.COLOR_BORDER, hmi.SYM_CHARGE)
+	hmi.SensorReadoutSetTitle(${b4rTile}, "SENSOR")
+	hmi.SensorReadoutSetValue(${b4rTile}, "0")
+	hmi.SensorReadoutSetSub(${b4rTile}, "Unit / Status")
+"$)
+			Case "mro"
+				lines.Add($"	' MultiReadout Tile (${rootName})
+	hmi.SensorReadoutStyle(${b4rTile}, hmi.COLOR_BORDER, hmi.SYM_CHARGE)
+	hmi.SensorReadoutSetTitle(${b4rTile}, "MULTI")
+	hmi.SensorReadoutSetSub(${b4rTile}, "Status")
 "$)
 			Case "gag"
 				lines.Add($"	' Gauge Tile (${rootName})
 	hmi.GaugeStyle(${b4rTile}, hmi.COLOR_BORDER, lcd.COLOR_CYAN)
-	hmi.GaugeSetTitle(${b4rTile}, "GAUGE".GetBytes)
+	hmi.GaugeSetTitle(${b4rTile}, "GAUGE")
 	hmi.GaugeSetValue(${b4rTile}, 65, 0, 100, lcd.COLOR_CYAN)
-	hmi.GaugeSetSub(${b4rTile}, "%".GetBytes)
+	hmi.GaugeSetSub(${b4rTile}, "%")
 "$)
 			Case "spb"
 				lines.Add($"	' Spinbox Tile (${rootName})
 	hmi.SpinboxStyle(${b4rTile}, hmi.COLOR_BORDER, lcd.COLOR_BLUE, 0, 100, 1)
-	hmi.SpinboxSetTitle(${b4rTile}, "SETPOINT".GetBytes)
-	hmi.SpinboxSetValue(${b4rTile}, 21)
-	hmi.SpinboxSetSub(${b4rTile}, "°C".GetBytes)
+	hmi.SpinboxSetTitle(${b4rTile}, "SPINBOX")
+	hmi.SpinboxSetValue(${b4rTile}, 50)
+	hmi.SpinboxSetSub(${b4rTile}, "Sub")
 "$)
 			Case "cht"
 				lines.Add($"	' TrendChart Tile (${rootName})
 	hmi.TrendChartStyle(${b4rTile}, hmi.COLOR_BORDER, lcd.COLOR_CYAN, 0, 100)
-	hmi.TrendChartSetTitle(${b4rTile}, "TREND".GetBytes)
-	hmi.TrendChartSetSub(${b4rTile}, "Last 30 samples".GetBytes)
+	hmi.TrendChartSetTitle(${b4rTile}, "TREND")
+	hmi.TrendChartSetSub(${b4rTile}, "Last 30 samples")
 	hmi.TrendChartAddValue(${b4rTile}, 50)
 "$)
 			Case "swi"
 				lines.Add($"	' SwitchCard Tile (${rootName})
 	hmi.SwitchCardStyle(${b4rTile}, hmi.COLOR_BORDER, lcd.COLOR_GREEN, lcd.COLOR_RED)
-	hmi.SwitchCardSetTitle(${b4rTile}, "PUMP 1".GetBytes)
-	hmi.SwitchCardSetSub(${b4rTile}, "OFF".GetBytes)
+	hmi.SwitchCardSetTitle(${b4rTile}, "SWITCH")
+	hmi.SwitchCardSetSub(${b4rTile}, "OFF")
 	hmi.SwitchCardSetState(${b4rTile}, False)
 "$)
 			Case "lst"
 				lines.Add($"	' ListBox Tile (${rootName})
 	hmi.ListBoxStyle(${b4rTile}, hmi.COLOR_BORDER, lcd.COLOR_BLUE)
-	hmi.ListBoxSetTitle(${b4rTile}, "SELECT".GetBytes)
+	hmi.ListBoxSetTitle(${b4rTile}, "SELECT")
 	hmi.ListBoxSetItems(${b4rTile}, Array As Object("Item 1", "Item 2", "Item 3"))
-	hmi.ListBoxSetSub(${b4rTile}, "Scroll & tap".GetBytes)
+	hmi.ListBoxSetSub(${b4rTile}, "Scroll & tap")
 "$)
 			Case "alm"
 				lines.Add($"	' AlarmBanner Tile (${rootName})
 	hmi.AlarmBannerStyle(${b4rTile}, hmi.COLOR_BORDER)
-	hmi.AlarmBannerSetTitle(${b4rTile}, "SYSTEM STATUS".GetBytes)
-	hmi.AlarmBannerSetState(${b4rTile}, 0, "OK".GetBytes, lcd.COLOR_GREEN)
-	hmi.AlarmBannerSetSub(${b4rTile}, "All systems normal".GetBytes)
+	hmi.AlarmBannerSetTitle(${b4rTile}, "ALARM")
+	hmi.AlarmBannerSetState(${b4rTile}, 0, "STATE", lcd.COLOR_GREEN)
+	hmi.AlarmBannerSetSub(${b4rTile}, "Sub")
 "$)
 			Case "sld"
 				lines.Add($"	' SliderCard Tile (${rootName})
 	hmi.SliderCardStyle(${b4rTile}, hmi.COLOR_BORDER, lcd.COLOR_BLUE, 0, 100)
-	hmi.SliderCardSetTitle(${b4rTile}, "VALVE MANUAL".GetBytes)
+	hmi.SliderCardSetTitle(${b4rTile}, "SLIDER")
 	hmi.SliderCardSetValue(${b4rTile}, 50)
-	hmi.SliderCardSetSub(${b4rTile}, "%".GetBytes)
+	hmi.SliderCardSetSub(${b4rTile}, "%")
 "$)
 		End Select
 	Next
@@ -577,9 +668,6 @@ Private Sub BuildTileInitLines(TileTypes As Map) As List
 	Return lines
 End Sub
 
-' =============================================================================
-' Sub 6: Build button TAG_ constants, symbol assignments, and RegisterClick calls
-' =============================================================================
 ' =============================================================================
 ' Sub 6: Build button TAG_ constants, symbol assignments, and RegisterClick calls
 ' =============================================================================
@@ -593,20 +681,25 @@ Private Sub BuildButtonLines(Widgets As List, RealScreens As List) As Map
 
 	For Each w As String In Widgets
 		Dim lower As String = w.ToLowerCase
-		If lower.Contains("btn") = False Then Continue
+		Dim prefix As String = ""
+		If CachedTileTypes.ContainsKey(w) Then prefix = CachedTileTypes.Get(w).As(String).ToLowerCase
 
-		Dim b4rBtn As String = ToB4RPascal(w)
+		Dim isBtn As Boolean = lower.Contains("btn")
+		Dim isClickableTile As Boolean = (prefix = "hro" Or prefix = "sro")
+		If isBtn = False And isClickableTile = False Then Continue
 
-		If lower.EndsWith("_btn_home") Or lower.EndsWith("btnhome") Then
-			clickLines.Add(TAB & "eez.SetLabelSymbol(" & b4rBtn & ", eez.SYM_HOME, """".GetBytes)")
-			clickLines.Add(TAB & "eez.RegisterClick(" & b4rBtn & ", SCREEN_ID_MAIN)")
-		Else If (lower.EndsWith("_btn_next") Or lower.EndsWith("btnnext")) And lower.StartsWith("p") And lower.IndexOf("_") > 1 Then
+		Dim b4rVar As String = ToB4RPascal(w)
+
+		If isBtn And (lower.EndsWith("_btn_home") Or lower.EndsWith("btnhome")) Then
+			clickLines.Add(TAB & "eez.SetLabelSymbol(" & b4rVar & ", hmi.SYM_HOME, """")")
+			clickLines.Add(TAB & "eez.RegisterClick(" & b4rVar & ", " & RealScreens.Get(0) & ")")
+		Else If isBtn And (lower.EndsWith("_btn_next") Or lower.EndsWith("btnnext")) And lower.StartsWith("p") And lower.IndexOf("_") > 1 Then
 			Dim pNumStr As String = lower.SubString2(1, lower.IndexOf("_"))
 			If IsNumber(pNumStr) And RealScreens.Size > 0 Then
 				Dim targetIdx As Int = pNumStr
 				If targetIdx >= RealScreens.Size Then targetIdx = 0
-				clickLines.Add(TAB & "eez.SetLabelSymbol(" & b4rBtn & ", eez.SYM_RIGHT, """".GetBytes)")
-				clickLines.Add(TAB & "eez.RegisterClick(" & b4rBtn & ", " & RealScreens.Get(targetIdx) & ")")
+				clickLines.Add(TAB & "eez.SetLabelSymbol(" & b4rVar & ", hmi.SYM_RIGHT, """")")
+				clickLines.Add(TAB & "eez.RegisterClick(" & b4rVar & ", " & RealScreens.Get(targetIdx) & ")")
 			End If
 		Else
 			' Derive unique, deterministic Tag ID from global CachedWidgets position (10+)
@@ -615,12 +708,14 @@ Private Sub BuildButtonLines(Widgets As List, RealScreens As List) As Map
 			tagConsts.Add(TAB & "Private Const " & tagName & " As Int = " & uniqueId)
 			tagNames.Add(tagName)
 
-			If lower.EndsWith("_up") Then
-				clickLines.Add(TAB & "eez.SetLabelSymbol(" & b4rBtn & ", eez.SYM_PLUS, """".GetBytes)")
-			Else If lower.EndsWith("_dn") Or lower.EndsWith("_down") Then
-				clickLines.Add(TAB & "eez.SetLabelSymbol(" & b4rBtn & ", eez.SYM_MINUS, """".GetBytes)")
+			If isBtn Then
+				If lower.EndsWith("_up") Then
+					clickLines.Add(TAB & "eez.SetLabelSymbol(" & b4rVar & ", hmi.SYM_PLUS, """")")
+				Else If lower.EndsWith("_dn") Or lower.EndsWith("_down") Then
+					clickLines.Add(TAB & "eez.SetLabelSymbol(" & b4rVar & ", hmi.SYM_MINUS, """")")
+				End If
 			End If
-			clickLines.Add(TAB & "eez.RegisterClick(" & b4rBtn & ", " & tagName & ")")
+			clickLines.Add(TAB & "eez.RegisterClick(" & b4rVar & ", " & tagName & ")")
 		End If
 	Next
 
@@ -630,13 +725,18 @@ End Sub
 ' =============================================================================
 ' Sub 7: Assemble the complete B4R program text from all parsed sections
 ' =============================================================================
-Private Sub AssembleB4RProgram(SourceName As String, ScreenConsts As List, Widgets As List, TileInitLines As List, BtnData As Map) As String
+
+Private Sub AssembleB4RProgram(SourceName As String, ScreenConsts As List, ScreenObjNames As List, Widgets As List, TileInitLines As List, BtnData As Map) As String
 	Dim tagConsts As List = BtnData.Get("consts")
 	Dim tagNames As List = BtnData.Get("names")
 	Dim clickLines As List = BtnData.Get("clicks")
 	Dim realScreens As List = BtnData.Get("realScreens")
 
 	Dim maxLen As Int = 10
+	For Each scr As String In ScreenObjNames
+		Dim b4rName As String = ToB4RPascal(scr)
+		If b4rName.Length + 1 > maxLen Then maxLen = b4rName.Length + 1
+	Next
 	For Each w As String In Widgets
 		Dim b4rName As String = ToB4RPascal(w)
 		If b4rName.Length + 1 > maxLen Then maxLen = b4rName.Length + 1
@@ -646,24 +746,28 @@ Private Sub AssembleB4RProgram(SourceName As String, ScreenConsts As List, Widge
 	sb.Initialize
 
 	' --- Project Attributes ---
-	sb.Append("#Region Project Attributes").Append(CRLF)
-	sb.Append(TAB).Append("#AutoFlushLogs: True").Append(CRLF)
-	sb.Append(TAB).Append("#CheckArrayBounds: True").Append(CRLF)
-	sb.Append(TAB).Append("#StackBufferSize: 1000").Append(CRLF)
-	sb.Append(TAB).Append("#DefineExtra: #define ESP32_2432S028").Append(CRLF)
-	sb.Append("#End Region").Append(CRLF).Append(CRLF)
-
+	If Not(CodeModule) Then
+		sb.Append("#Region Project Attributes").Append(CRLF)
+		sb.Append(TAB).Append("#AutoFlushLogs: True").Append(CRLF)
+		sb.Append(TAB).Append("#CheckArrayBounds: True").Append(CRLF)
+		sb.Append(TAB).Append("#StackBufferSize: 4096").Append(CRLF)
+		sb.Append(TAB).Append($"#DefineExtra: #define ${DisplayDriver}"$).Append(CRLF)
+		sb.Append("#End Region").Append(CRLF).Append(CRLF)
+	End If
+	
 	sb.Append("' =========================================================================").Append(CRLF)
 	sb.Append($"' Auto-generated B4R Skeleton by CodeBuilder (${DateTime.Date(DateTime.Now)} ${DateTime.Time(DateTime.Now)})"$).Append(CRLF)
 	sb.Append("' Source File       : ").Append(SourceName).Append(CRLF)
 	sb.Append("' Required Libraries: rCore, rLovyanGFXEx, rEEZStudio, rHMITiles").Append(CRLF)
 	sb.Append("' =========================================================================").Append(CRLF).Append(CRLF)
+
 	' --- Process_Globals ---
-	sb.Append("Sub Process_Globals").Append(CRLF)
-	sb.Append(TAB).Append("Public Serial1 As Serial").Append(CRLF)
-	sb.Append(TAB).Append("Private lcd As LovyanGFXEx").Append(CRLF)
-	sb.Append(TAB).Append("Private eez As EEZStudio").Append(CRLF)
-	sb.Append(TAB).Append("Private hmi As HMITiles").Append(CRLF)
+	sb.Append("Private Sub Process_Globals").Append(CRLF)
+	If Not(CodeModule) Then sb.Append(TAB).Append("Public Serial1 As Serial").Append(CRLF)
+	sb.Append(TAB).Append("' Instances (Public to enable direct acces from other modules)").Append(CRLF)
+	sb.Append(TAB).Append("Public lcd As LovyanGFXEx").Append(CRLF)
+	sb.Append(TAB).Append("Public eez As EEZStudio").Append(CRLF)
+	sb.Append(TAB).Append("Public hmi As HMITiles").Append(CRLF)
 	If ScreenConsts.Size > 0 Then
 		sb.Append(CRLF).Append(TAB).Append("' Screen IDs (Matches ScreensEnum in screens.h)").Append(CRLF)
 		For Each line As String In ScreenConsts
@@ -676,25 +780,45 @@ Private Sub AssembleB4RProgram(SourceName As String, ScreenConsts As List, Widge
 			sb.Append(line).Append(CRLF)
 		Next
 	End If
+	If ScreenObjNames.Size > 0 Then
+		sb.Append(CRLF).Append(TAB).Append("' Screen Handles").Append(CRLF)
+		For Each scr As String In ScreenObjNames
+			sb.Append(TAB).Append("Public ").Append(ToB4RPascal(scr)).Append(" As ULong 'ignore").Append(CRLF)
+		Next
+	End If
 	sb.Append(CRLF).Append(TAB).Append("' Page & Tile Handles (1 Root Handle per UserWidget)").Append(CRLF)
 	For Each w As String In Widgets
-		sb.Append(TAB).Append("Private ").Append(ToB4RPascal(w)).Append(" As ULong 'ignore").Append(CRLF)
+		sb.Append(TAB).Append("Public ").Append(ToB4RPascal(w)).Append(" As ULong 'ignore").Append(CRLF)
 	Next
 	sb.Append("End Sub").Append(CRLF).Append(CRLF)
-	' --- AppStart ---
-	sb.Append("Private Sub AppStart").Append(CRLF)
-	sb.Append(TAB).Append("Serial1.Initialize(115200)").Append(CRLF)
-	sb.Append(TAB).Append("Log(""[AppStart] Initializing Display & UI..."")").Append(CRLF).Append(CRLF)
+
+	If Not(CodeModule) Then
+		' --- AppStart ---
+		sb.Append("Private Sub AppStart").Append(CRLF)
+		sb.Append(TAB).Append("Serial1.Initialize(115200)").Append(CRLF)
+		sb.Append(TAB).Append($"Log("[AppStart] Initializing Display & UI...")"$).Append(CRLF).Append(CRLF)
+	Else
+		' --- CodeModule (public) ---
+		sb.Append("Public Sub Initialize").Append(CRLF)
+		sb.Append(TAB).Append($"Log("[Initialize] Initializing Display & UI...")"$).Append(CRLF).Append(CRLF)
+	End If
+	' --- LCD (rLovyanGFXEX) ---
 	sb.Append(TAB).Append("lcd.Initialize(""LCD_TOUCHED"")").Append(CRLF)
-	sb.Append(TAB).Append("lcd.DisplayRotation = 3").Append(CRLF)
-	sb.Append(TAB).Append("lcd.Brightness = 242").Append(CRLF).Append(CRLF)
-	sb.Append(TAB).Append("eez.Initialize(""EEZ_Click"", 320, 240)").Append(CRLF)
+	sb.Append(TAB).Append($"lcd.DisplayRotation = ${DISPLAY_ROTATION} ' Orientation landscape; power plug right"$).Append(CRLF)
+	sb.Append(TAB).Append($"lcd.Brightness = ${DISPLAY_BRIGHTNESS} ' 75%"$).Append(CRLF)
+	sb.Append(TAB).Append($"lcd.SetRGBLEDOff ' No backlight"$).Append(CRLF).Append(CRLF)
+
+	' --- EEZ Studio Wrapper (rEEZStudio) ---
+	sb.Append(TAB).Append($"eez.Initialize(lcd, "EEZ_Click", ${ScreenSize})"$).Append(CRLF).Append(CRLF)
+
+	' --- HMI Wrapper (rHMITiles) ---
 	sb.Append(TAB).Append("hmi.Initialize").Append(CRLF)
 	sb.Append(TAB).Append("AddLooper(""LoopEEZ"")").Append(CRLF).Append(CRLF)
 	sb.Append(TAB).Append("RunNative(""MapObjects"", Null)").Append(CRLF)
 	If TileInitLines.Size > 0 Then sb.Append(TAB).Append("SetHMITiles").Append(CRLF)
 	If clickLines.Size > 0 Then sb.Append(TAB).Append("SetEEZButtons").Append(CRLF)
 	sb.Append("End Sub").Append(CRLF).Append(CRLF)
+
 	' --- SetHMITiles ---
 	If TileInitLines.Size > 0 Then
 		sb.Append("Private Sub SetHMITiles").Append(CRLF)
@@ -702,7 +826,14 @@ Private Sub AssembleB4RProgram(SourceName As String, ScreenConsts As List, Widge
 			If tl = "" Then sb.Append(CRLF) Else sb.Append(tl).Append(CRLF)
 		Next
 		sb.Append("End Sub").Append(CRLF).Append(CRLF)
+
+		Dim helperLines As List = BuildTileHelperLines(CachedWidgets, CachedTileTypes)
+		For Each line As String In helperLines
+			sb.Append(line).Append(CRLF)
+		Next
+
 	End If
+
 	' --- SetEEZButtons ---
 	If clickLines.Size > 0 Then
 		sb.Append("Private Sub SetEEZButtons").Append(CRLF)
@@ -711,6 +842,7 @@ Private Sub AssembleB4RProgram(SourceName As String, ScreenConsts As List, Widge
 		Next
 		sb.Append("End Sub").Append(CRLF).Append(CRLF)
 	End If
+
 	' --- LoopEEZ & LCD_TOUCHED ---
 	sb.Append("Private Sub LoopEEZ").Append(CRLF)
 	sb.Append(TAB).Append("eez.Tick").Append(CRLF)
@@ -718,27 +850,42 @@ Private Sub AssembleB4RProgram(SourceName As String, ScreenConsts As List, Widge
 	sb.Append("Private Sub LCD_TOUCHED(X As ULong, Y As ULong)").Append(CRLF)
 	sb.Append(TAB).Append("eez.SetTouch(X, Y)").Append(CRLF)
 	sb.Append("End Sub").Append(CRLF).Append(CRLF)
+
 	' --- EEZ_Click ---
-	Dim lastScreenConst As String = "SCREEN_ID_MAIN"
-	If realScreens.Size > 0 Then lastScreenConst = realScreens.Get(realScreens.Size - 1)
+	Dim firstScreenConst As String = "SCREEN_ID_P1_MAIN"
+	Dim lastScreenConst As String = "SCREEN_ID_P1_MAIN"
+	If realScreens.Size > 0 Then
+		firstScreenConst = realScreens.Get(0)
+		lastScreenConst = realScreens.Get(realScreens.Size - 1)
+	End If
 	sb.Append("Private Sub EEZ_Click(Tag As Int)").Append(CRLF)
 	sb.Append(TAB).Append("Log(""[EEZ_Click] Tag = "", Tag)").Append(CRLF)
-	sb.Append(TAB).Append("If Tag >= SCREEN_ID_MAIN And Tag <= ").Append(lastScreenConst).Append(" Then").Append(CRLF)
+	sb.Append(TAB).Append("If Tag >= ").Append(firstScreenConst).Append(" And Tag <= ").Append(lastScreenConst).Append(" Then").Append(CRLF)
 	sb.Append(TAB).Append(TAB).Append("eez.LoadScreen(Tag)").Append(CRLF)
+	sb.Append(TAB).Append("Else").Append(CRLF)
+	sb.Append(TAB).Append(TAB).Append("Select Case Tag").Append(CRLF)
 	For Each tName As String In tagNames
-		sb.Append(TAB).Append("Else If Tag = ").Append(tName).Append(" Then").Append(CRLF)
-		sb.Append(TAB).Append(TAB).Append("' TODO: Add action logic for ").Append(tName).Append(CRLF)
+		sb.Append(TAB).Append(TAB).Append(TAB).Append("Case ").Append(tName).Append(CRLF)
+		sb.Append(TAB).Append(TAB).Append(TAB).Append(TAB).Append("' TODO: Add action logic for ").Append(tName).Append(CRLF)
 	Next
+	sb.Append(TAB).Append(TAB).Append("End Select").Append(CRLF)
 	sb.Append(TAB).Append("End If").Append(CRLF)
 	sb.Append("End Sub").Append(CRLF).Append(CRLF)
+
 	' --- MapObjects Inline C ---
 	sb.Append("#If C").Append(CRLF)
 	sb.Append("void MapObjects(B4R::Object* o) {").Append(CRLF)
+	For Each scr As String In ScreenObjNames
+		Dim b4rName As String = ToB4RPascal(scr)
+		Dim cField As String = "_" & b4rName.ToLowerCase
+		Dim pad As String = Spaces(maxLen + 2 - cField.Length)
+		sb.Append(TAB).Append($"b4r_${TargetModule.ToLowerCase}::"$).Append(cField).Append(pad).Append("= (ULong)objects.").Append(scr).Append(";").Append(CRLF)
+	Next
 	For Each w As String In Widgets
 		Dim b4rName As String = ToB4RPascal(w)
 		Dim cField As String = "_" & b4rName.ToLowerCase
 		Dim pad As String = Spaces(maxLen + 2 - cField.Length)
-		sb.Append(TAB).Append("b4r_main::").Append(cField).Append(pad).Append("= (ULong)objects.").Append(w).Append(";").Append(CRLF)
+		sb.Append(TAB).Append($"b4r_${TargetModule.ToLowerCase}::"$).Append(cField).Append(pad).Append("= (ULong)objects.").Append(w).Append(";").Append(CRLF)
 	Next
 	sb.Append("}").Append(CRLF)
 	sb.Append("#End If").Append(CRLF)
@@ -777,14 +924,36 @@ Private Sub LoadSettings
 		Dim jp As JSONParser
 		jp.Initialize(File.ReadString(File.DirApp, SETTINGS_FILE))
 		Dim m As Map = jp.NextObject
+		
+		' Keys
+
+		' Source folder
 		Dim savedFolder As String = m.GetDefault(SETTINGS_KEY_SOURCEFOLDER, "")
 		If savedFolder <> "" And File.Exists(savedFolder, "") Then
 			SourceFolder = savedFolder
+			txtSourceFolder.Text = SourceFolder
 			' Auto-load screens.h if present in the restored folder
 			If File.Exists(SourceFolder, SCREENS_HEADER_FILE) Then
 				ParseScreensH(File.Combine(SourceFolder, SCREENS_HEADER_FILE))
 			End If
 		End If
+
+		' Target module
+		TargetModule = m.GetDefault(SETTINGS_KEY_TARGETMODULE, "main")
+		txtTargetModule.Text = TargetModule
+
+		' Display Driver
+		DisplayDriver = m.GetDefault(SETTINGS_KEY_DISPLAYDRIVER, "ESP32_320480_FREENOVE")
+		txtDisplayDriver.Text = DisplayDriver
+
+		' Screensize
+		ScreenSize = m.GetDefault(SETTINGS_KEY_SCREENSIZE, "480,320")
+		txtScreenSize.Text = ScreenSize
+
+		' Code Module
+		CodeModule = m.GetDefault(SETTINGS_KEY_CODEMODULE, False)
+		cbCodeModule.Checked = CodeModule
+
 	Catch
 		Log("[LoadSettings][E] " & LastException.Message)
 	End Try
@@ -792,11 +961,135 @@ End Sub
 
 Private Sub SaveSettings
 	Try
-		Dim m As Map = CreateMap(SETTINGS_KEY_SOURCEFOLDER: SourceFolder)
+		Dim m As Map = CreateMap( _
+			SETTINGS_KEY_SOURCEFOLDER: SourceFolder, _
+			SETTINGS_KEY_TARGETMODULE: TargetModule, _
+			SETTINGS_KEY_DISPLAYDRIVER: DisplayDriver, _ 
+			SETTINGS_KEY_SCREENSIZE: ScreenSize, _
+			SETTINGS_KEY_CODEMODULE: CodeModule)
 		Dim jg As JSONGenerator
 		jg.Initialize(m)
 		File.WriteString(File.DirApp, SETTINGS_FILE, jg.ToPrettyString(2))
 	Catch
 		Log("[SaveSettings][E] " & LastException.Message)
 	End Try
+End Sub
+
+Private Sub BuildTileHelperLines(widgets As List, tileTypes As Map) As List
+	Dim used As Map
+	used.Initialize
+	Dim hasLabels As Boolean = False
+
+	For Each w As String In widgets
+		If tileTypes.ContainsKey(w) Then
+			used.Put(tileTypes.Get(w).As(String).ToLowerCase, True)
+		Else If w.ToLowerCase.Contains("_lbl_") Then
+			hasLabels = True
+		End If
+	Next
+
+	Dim lines As List
+	lines.Initialize
+	If used.Size = 0 And hasLabels = False Then Return lines
+
+	lines.Add("' =========================================================================")
+	lines.Add("' Generic HMI Tile Helpers (Call from Main or other modules)")
+	lines.Add("' =========================================================================")
+
+	If hasLabels Then
+		lines.Add("Public Sub SetLabel(Lbl As ULong, Text As String)")
+		lines.Add("	eez.SetLabelText(Lbl, Text)")
+		lines.Add("End Sub")
+		lines.Add("")
+	End If
+
+	If used.ContainsKey("hro") Or used.ContainsKey("sro") Then
+		lines.Add("Public Sub SetReadOut(Tile As ULong, Title As String, Value As String, SubText As String)")
+		lines.Add("	hmi.SensorReadoutSetTitle(Tile, Title)")
+		lines.Add("	hmi.SensorReadoutSetValue(Tile, Value)")
+		lines.Add("	hmi.SensorReadoutSetSub(Tile, SubText)")
+		lines.Add("End Sub")
+		lines.Add("")
+		lines.Add("Public Sub SetReadOutStyle(Tile As ULong, AccentColor As ULong, Symbol As Byte)")
+		lines.Add("	hmi.SensorReadoutStyle(Tile, AccentColor, Symbol)")
+		lines.Add("End Sub")
+		lines.Add("")
+		lines.Add("Public Sub SetReadOutTitle(Tile As ULong, Title As String)")
+		lines.Add("	hmi.SensorReadoutSetTitle(Tile, Title)")
+		lines.Add("End Sub")
+		lines.Add("")
+		lines.Add("Public Sub SetReadOutValue(Tile As ULong, Value As String)")
+		lines.Add("	hmi.SensorReadoutSetValue(Tile, Value)")
+		lines.Add("End Sub")
+		lines.Add("")
+		lines.Add("Public Sub SetReadOutSub(Tile As ULong, SubText As String)")
+		lines.Add("	hmi.SensorReadoutSetSub(Tile, SubText)")
+		lines.Add("End Sub")
+		lines.Add("")
+	End If
+
+	If used.ContainsKey("dev") Then
+		lines.Add("Public Sub SetDevice(Tile As ULong, StateText As String, IsOn As Boolean)")
+		lines.Add("	hmi.DeviceCardSetState(Tile, StateText, IsOn)")
+		lines.Add("End Sub")
+		lines.Add("")
+	End If
+
+	If used.ContainsKey("gag") Then
+		lines.Add("Public Sub SetGauge(Tile As ULong, Value As Int)")
+		lines.Add("	hmi.GaugeSetValue(Tile, Value)")
+		lines.Add("End Sub")
+		lines.Add("")
+	End If
+
+	If used.ContainsKey("pid") Then
+		lines.Add("Public Sub SetPID(Tile As ULong, Setpoint As Int, ProcessValue As Int, OutputPct As Int)")
+		lines.Add("	hmi.PIDSetValues(Tile, Setpoint, ProcessValue, OutputPct)")
+		lines.Add("End Sub")
+		lines.Add("")
+	End If
+
+	If used.ContainsKey("spb") Then
+		lines.Add("Public Sub SetSegBar(Tile As ULong, Value As Int)")
+		lines.Add("	hmi.SegBarSetValue(Tile, Value)")
+		lines.Add("End Sub")
+		lines.Add("")
+	End If
+
+	If used.ContainsKey("cht") Then
+		lines.Add("Public Sub AddChartPoint(Tile As ULong, Value As Int)")
+		lines.Add("	hmi.ChartAddPoint(Tile, Value)")
+		lines.Add("End Sub")
+		lines.Add("")
+	End If
+
+	If used.ContainsKey("swi") Then
+		lines.Add("Public Sub SetSwitch(Tile As ULong, Checked As Boolean)")
+		lines.Add("	hmi.SwitchCardSetState(Tile, Checked)")
+		lines.Add("End Sub")
+		lines.Add("")
+	End If
+
+	If used.ContainsKey("sld") Then
+		lines.Add("Public Sub SetSlider(Tile As ULong, Value As Int)")
+		lines.Add("	hmi.SliderCardSetValue(Tile, Value)")
+		lines.Add("End Sub")
+		lines.Add("")
+	End If
+
+	If used.ContainsKey("alm") Then
+		lines.Add("Public Sub SetAlarm(Tile As ULong, Active As Boolean, Acked As Boolean)")
+		lines.Add("	hmi.AlarmCardSetState(Tile, Active, Acked)")
+		lines.Add("End Sub")
+		lines.Add("")
+	End If
+
+	If used.ContainsKey("lst") Then
+		lines.Add("Public Sub SetListItem(Tile As ULong, Index As Int, LabelText As String, ValueText As String)")
+		lines.Add("	hmi.ListCardSetItem(Tile, Index, LabelText, ValueText)")
+		lines.Add("End Sub")
+		lines.Add("")
+	End If
+
+	Return lines
 End Sub
