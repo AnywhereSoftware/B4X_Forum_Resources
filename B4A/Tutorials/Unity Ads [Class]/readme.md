@@ -1,5 +1,5 @@
 ### Unity Ads [Class] by Almora
-### 12/13/2026
+### 12/25/2026
 [B4X Forum - B4A - Tutorials](https://www.b4x.com/android/forum/threads/172783/)
 
 Hi…  
@@ -16,11 +16,6 @@ It supports all three major ad formats
 **No additional custom B4A library is required!**  
   
 The implementation uses B4A's built-in **JavaObject** feature to communicate directly with the Unity Ads SDK. A small inline Java bridge is used to handle the SDK initialization callback reliably.  
-  
-[HEADING=2]Why JavaObject?[/HEADING]  
-One of the biggest advantages of this approach is SDK compatibility and easier maintenance.  
-  
-When Unity releases a new SDK version, you don't have to wait for a custom B4A library to be updated. You can update the required AAR files and make the necessary changes directly in your B4A project.  
   
 This approach makes it easier to maintain and update Unity Ads integrations while keeping the implementation inside your B4A project.  
   

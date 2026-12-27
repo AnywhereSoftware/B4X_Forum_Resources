@@ -6,7 +6,7 @@ Version=9.5
 @EndOfDesignText@
 Sub Class_Globals
 	Private xui As XUI
-	Private cvs As B4XCanvas
+	Private MeasureCvs As B4XCanvas
 	Private cvsCreated As Boolean
 	Private textSizesSteps() As Float = Array As Float(1, 0.8)
 	Public TextWidthGap As Int = 30dip
@@ -19,9 +19,10 @@ Sub Class_Globals
 	Private Stub As Button 'ignored
 	#End If
 	Private ColorMap As Map
+	Private LastCanvas As B4XCanvas
 End Sub
 
-Public Sub Initialize
+Public Sub Initialize As DDD
 	LayoutsMap.Initialize
 	ViewsData.Initialize
 	ColorMap = CreateMap("black": xui.Color_Black, _
@@ -36,6 +37,7 @@ Public Sub Initialize
 		"cyan": xui.Color_Cyan, _
 		"magenta": xui.Color_Magenta, _
 		"transparent": xui.Color_Transparent)
+	Return Me
 End Sub
 
 Private Sub CreateCVSIfNeeded
@@ -43,7 +45,67 @@ Private Sub CreateCVSIfNeeded
 	cvsCreated = True
 	Dim p As B4XView = xui.CreatePanel("")
 	p.SetLayoutAnimated(0, 0, 0, 2dip, 2dip)
-	cvs.Initialize(p)
+	MeasureCvs.Initialize(p)
+End Sub
+
+'Creates a B4XCanvas and sets it as the panel's tag
+'Parameters: Panel
+Private Sub CreateCanvas(DesignerArgs As DesignerArgs)
+	Dim pnl As B4XView = DesignerArgs.GetViewFromArgs(0)
+	If DesignerArgs.FirstRun Then
+		Dim cvs As B4XCanvas
+		cvs.Initialize(pnl)
+		pnl.Tag = cvs
+	Else
+		cvs = pnl.Tag
+	End If
+	cvs.Resize(pnl.Width, pnl.Height)
+	cvs.ClearRect(cvs.TargetRect)
+	LastCanvas = cvs
+	Sleep(0)
+	cvs.Invalidate
+End Sub
+
+'Draws a line using the last created canvas. Make sure to call CreateCanvas before drawing.
+'Parameters: X1, Y1, X2, Y2, Color (name or value), StrokeWidth
+Private Sub DrawLine(DesignerArgs As DesignerArgs)
+	Dim cvs As B4XCanvas = LastCanvas
+	cvs.DrawLine(DesignerArgs.Arguments.Get(0), DesignerArgs.Arguments.Get(1), DesignerArgs.Arguments.Get(2), _
+		DesignerArgs.Arguments.Get(3), GetColorImpl(DesignerArgs.Arguments.Get(4)), DesignerArgs.Arguments.Get(5))
+End Sub
+
+'Draws a rectangle using the last created canvas. Make sure to call CreateCanvas before drawing.
+'Parameters: Left, Top, Right, Bottom, Color (name or value), Filled ("True" or "False" strings), StrokeWidth
+Private Sub DrawRect(DesignerArgs As DesignerArgs)
+	Dim cvs As B4XCanvas = LastCanvas
+	Dim r As B4XRect
+	r.Initialize(DesignerArgs.Arguments.Get(0), DesignerArgs.Arguments.Get(1), DesignerArgs.Arguments.Get(2), _
+		DesignerArgs.Arguments.Get(3))
+	cvs.DrawRect(r, GetColorImpl(DesignerArgs.Arguments.Get(4)), "true" = DesignerArgs.Arguments.Get(5).As(String).ToLowerCase, _
+		DesignerArgs.Arguments.Get(6))
+End Sub
+
+'Draws a rounded rectangle using the last created canvas. Make sure to call CreateCanvas before drawing.
+'Parameters: Left, Top, Right, Bottom, CornerRadius, Color (name or value), Filled ("True" or "False" strings), StrokeWidth
+Private Sub DrawRoundedRect(DesignerArgs As DesignerArgs)
+	Dim cvs As B4XCanvas = LastCanvas
+	Dim r As B4XRect
+	r.Initialize(DesignerArgs.Arguments.Get(0), DesignerArgs.Arguments.Get(1), DesignerArgs.Arguments.Get(2), _
+		DesignerArgs.Arguments.Get(3))
+	Dim p As B4XPath
+	p.InitializeRoundedRect(r, DesignerArgs.Arguments.Get(4))
+	cvs.DrawPath(p, GetColorImpl(DesignerArgs.Arguments.Get(5)), "true" = DesignerArgs.Arguments.Get(6).As(String).ToLowerCase, _
+		DesignerArgs.Arguments.Get(7))
+End Sub
+
+
+'Draws a circle using the last created canvas. Make sure to call CreateCanvas before drawing.
+'Parameters: X, Y, Radius, Color (name or value), Filled ("True" or "False" strings), Stroke Width
+Private Sub DrawCircle(DesignerArgs As DesignerArgs)
+	Dim cvs As B4XCanvas = LastCanvas
+	cvs.DrawCircle(DesignerArgs.Arguments.Get(0), DesignerArgs.Arguments.Get(1), DesignerArgs.Arguments.Get(2), _
+		GetColorImpl(DesignerArgs.Arguments.Get(3)), _
+		"true" = DesignerArgs.Arguments.Get(4).As(String).ToLowerCase, DesignerArgs.Arguments.Get(5))
 End Sub
 
 'Adds a color to the colors mapping.
@@ -58,7 +120,11 @@ End Sub
 
 'Converts a string hex or name color to an int color.
 Private Sub Color(DesignerArgs As DesignerArgs) As String
-	Dim Name As String = DesignerArgs.Arguments.Get(0).As(String).ToLowerCase
+	Return GetColorImpl(DesignerArgs.Arguments.Get(0))
+End Sub
+
+Private Sub GetColorImpl(s As String) As String
+	Dim Name As String = s.ToLowerCase
 	If Name.StartsWith("0x") Then
 		Return GetIntFromString(Name)
 	End If
@@ -343,7 +409,7 @@ End Sub
 Private Sub SetTextHelper(View As B4XView, text As String, Fonts As List) As Boolean
 	CreateCVSIfNeeded
 	For Each fnt As B4XFont In Fonts
-		Dim width As Int = cvs.MeasureText(text, fnt).Width
+		Dim width As Int = MeasureCvs.MeasureText(text, fnt).Width
 		If width + 30dip < View.Width Then
 			If Fonts.Size > 1 Then
 				View.Font = fnt
